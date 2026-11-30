@@ -1,4 +1,4 @@
-_Created: 12-05-2026 · Last updated: 30-11-2026_
+_Created: 12-05-2026 · Last updated: 01-12-2026_
 
 # Changelog
 
@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 <!-- entries land in changelog_queue/ -- appended via tools/changelog_queue_consume.py, consumed by cut_release.py at release-cut (H3355); direct bullets here are hook-blocked -->
 
+## [1.5.13] - 2026-12-01
+
+- **H6455: sk-grade sentiment — тональность учеников: 👍/👎 на каждом скоринг-эвенте (одна колонка sentiment в SQLite-сторе + feedback-эндпоинт + event_id у грейда), LLM-судья v1 через OpenRouter-стек (google/gemini-flash-1.5), TG-майнинг кураторов v2 по 152-ФЗ (H6252-контракт, анонимизатор с отбросом персоналий) gated-before-enable (отказ без гейта H6473); прод-канарейка .92: up+down → по строке, 3 события → 3 строки CANARY_EXIT_0. (GLM 5.3 via ZCode)**
+- **H6473: приват-гейт TG-майнинга тональности: политика-док (аудит доступа коллектора H6455, ретеншен сырьё-против-агрегатов, правила 152-ФЗ ≥k=5) + чеклист-гейт включения с визами; TG-майнинг кураторов остаётся gated-before-enable (отказ exit 3) до финальной визы MG по чеклисту. (GLM 5.3 via ZCode)**
+- **Gate-review 30-10-2026: TTS-чекбокс ROADMAP.md реклассифицирован из blocked в осознанно-отложенный (`- [~]` + зачёркивание + датированная пометка) — дрен-ревизия 9 BLOCKED A-строк (МГ, `/drain`): пункт «deliberately not scheduled, K5» в самом доке противоречил вечному статусу blocked в batch-леджере; строка уходит из пула дрена, чекбокс восстановим при смене решения. (GLM 5.3 via ZCode)**
 ## [1.5.12] - 2026-11-30
 
 - **Security: a Google Cloud service-account key was removed from `my-old-tools/shloka-wave.zip` (21-09-2026, Claude Code Opus 5 `claude-opus-5`).** The archive, committed in 81a57e4 (v1.4.5), carried `Service Acc Key/sanskrit-wave-211c6a6e6a07.json`. PR [#147](https://github.com/gasyoun/SanskritKaraoke/pull/147) rebuilt it with `zip -d`; the other 286 entries are byte-identical. The key is still in history and must be revoked in Google Cloud. Rewrite plan and blast radius: [docs/security/INCIDENT_GCP_SERVICE_ACCOUNT_KEY_SHLOKA_WAVE_ZIP_21-09-2026.md](https://github.com/gasyoun/SanskritKaraoke/blob/main/docs/security/INCIDENT_GCP_SERVICE_ACCOUNT_KEY_SHLOKA_WAVE_ZIP_21-09-2026.md).
