@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 CATALOGUE = Path(__file__).resolve().parents[1] / "catalogue.html"
-NODE_PROBE = r"""
+NODE_SETUP = r"""
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
@@ -47,6 +47,9 @@ const run = source => vm.runInContext(source, app);
 const visible = () => grid.cards.map(card => card.href);
 const expected = ["student.html?id=alpha", "student.html?id=zulu"];
 
+"""
+
+LANGUAGE_PROBE = r"""
 run("allVerses = verses; filterVerses()");
 assert.deepEqual(visible(), expected, "fixture should exercise all filters and title sort");
 assert.match(grid.cards[0].innerHTML, /Alpha RU/);
@@ -64,6 +67,30 @@ assert.match(grid.cards[0].innerHTML, /Alpha RU/);
 controls["search-input"].value = "no-match";
 run("filterVerses(); toggleLang()");
 assert.deepEqual(visible(), [], "changing language must not resurrect excluded verses");
+"""
+
+
+SEARCH_PROBE = r"""
+const setSearch = (value, ids) => {
+  controls["search-input"].value = value;
+  run("filterVerses()");
+  assert.deepEqual(visible(), ids.map(id => "student.html?id=" + id), JSON.stringify(value));
+};
+
+app.verses = [
+  verse("bhg_2_47", "Bhagavad Gita"),
+  verse("with-macron", "Vidyā dadāti"),
+  verse("without-macron", "Vidya dadāti"),
+  verse("tag-match", "Another verse", "anushtubh", 2, ["pa\u0304t\u0323ha\u00a0  test"])
+];
+run("allVerses = verses");
+setSearch("  bhg_2_47  ", ["bhg_2_47"]);
+setSearch("vidyā dadāti", ["with-macron"]);
+setSearch("vidyā dadāti".normalize("NFD"), ["with-macron"]);
+setSearch("  VIDYĀ  dadāti  ", ["with-macron"]);
+setSearch("vidya dadāti", ["without-macron"]);
+setSearch("pāṭha test", ["tag-match"]);
+setSearch("not-found", []);
 """
 
 
@@ -87,7 +114,7 @@ class _InlineScripts(HTMLParser):
             self._parts = None
 
 
-def test_catalogue_language_toggle_preserves_search_filters_and_sort():
+def _run_catalogue_probe(probe):
     parser = _InlineScripts()
     parser.feed(CATALOGUE.read_text(encoding="utf-8"))
     parser.close()
@@ -97,10 +124,18 @@ def test_catalogue_language_toggle_preserves_search_filters_and_sort():
         if "function filterVerses()" in script and "function toggleLang()" in script
     )
     result = subprocess.run(
-        ["node", "-e", NODE_PROBE],
+        ["node", "-e", NODE_SETUP + probe],
         input=script,
         capture_output=True,
         text=True,
         timeout=20,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_catalogue_language_toggle_preserves_search_filters_and_sort():
+    _run_catalogue_probe(LANGUAGE_PROBE)
+
+
+def test_catalogue_search_handles_canonical_diacritics_and_extra_spaces():
+    _run_catalogue_probe(SEARCH_PROBE)

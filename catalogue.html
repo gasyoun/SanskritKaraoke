@@ -255,15 +255,19 @@ function renderVerses(verses) {
   }
 }
 
+function normalizeSearchText(value) {
+  return value.toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+
 function filterVerses() {
-  const search = document.getElementById('search-input').value.toLowerCase();
+  const search = normalizeSearchText(document.getElementById('search-input').value);
   const meter = document.getElementById('filter-meter').value;
   const difficulty = document.getElementById('filter-difficulty').value;
   const sort = document.getElementById('sort-select').value;
   
   let filtered = allVerses.filter(v => {
-    const title = (v.title.ru + ' ' + v.title.en + ' ' + v.id).toLowerCase();
-    const tags = (v.tags || []).join(' ').toLowerCase();
+    const title = normalizeSearchText([v.title.ru, v.title.en, v.id].join(' '));
+    const tags = normalizeSearchText((v.tags || []).join(' '));
     const matchSearch = title.includes(search) || tags.includes(search);
     const matchMeter = meter === '' || v.meter === meter;
     const matchDiff = difficulty === '' || v.difficulty === parseInt(difficulty);
