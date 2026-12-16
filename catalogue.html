@@ -121,17 +121,17 @@
 <div class="container">
   <div class="filter-bar">
     <div class="filter-group" style="flex: 1; min-width: 200px;">
-      <label data-i18n="searchLabel">Поиск</label>
+      <label for="search-input" data-i18n="searchLabel">Поиск</label>
       <input type="text" id="search-input" data-i18n-placeholder="shlokaPlaceholder" placeholder="Название, текст или тег..." oninput="filterVerses()">
     </div>
     <div class="filter-group">
-      <label data-i18n="schemLabel" title="Стихотворный метр (ануштубх, тотака и др.)">Метр / Размер</label>
+      <label for="filter-meter" data-i18n="schemLabel" title="Стихотворный метр (ануштубх, тотака и др.)">Метр / Размер</label>
       <select id="filter-meter" onchange="filterVerses()">
         <option value="">Все метры</option>
       </select>
     </div>
     <div class="filter-group">
-      <label data-i18n="difficultyLabel">Сложность</label>
+      <label for="filter-difficulty" data-i18n="difficultyLabel">Сложность</label>
       <select id="filter-difficulty" onchange="filterVerses()">
         <option value="">Любая</option>
         <option value="1">1 ⭐</option>
@@ -142,7 +142,7 @@
       </select>
     </div>
     <div class="filter-group">
-      <label>Сортировка</label>
+      <label for="sort-select">Сортировка</label>
       <select id="sort-select" onchange="filterVerses()">
         <option value="difficulty">По сложности</option>
         <option value="title">По названию</option>
