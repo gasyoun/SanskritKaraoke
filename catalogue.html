@@ -293,7 +293,7 @@ function filterVerses() {
 function toggleLang() {
   if (typeof setLang === 'function') {
     setLang(typeof LANG !== 'undefined' && LANG === 'ru' ? 'en' : 'ru');
-    renderVerses(allVerses); // Re-render to update titles
+    filterVerses(); // Re-render the current results in the selected language.
   }
 }
 
