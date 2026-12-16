@@ -1,7 +1,7 @@
 """Run the catalogue's actual language and filter handlers with a small offline DOM."""
 
-import re
 import subprocess
+from html.parser import HTMLParser
 from pathlib import Path
 
 
@@ -67,11 +67,33 @@ assert.deepEqual(visible(), [], "changing language must not resurrect excluded v
 """
 
 
+class _InlineScripts(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.scripts = []
+        self._parts = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and "src" not in dict(attrs):
+            self._parts = []
+
+    def handle_data(self, data):
+        if self._parts is not None:
+            self._parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self._parts is not None:
+            self.scripts.append("".join(self._parts))
+            self._parts = None
+
+
 def test_catalogue_language_toggle_preserves_search_filters_and_sort():
-    html = CATALOGUE.read_text(encoding="utf-8")
+    parser = _InlineScripts()
+    parser.feed(CATALOGUE.read_text(encoding="utf-8"))
+    parser.close()
     script = next(
         script
-        for script in re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
+        for script in parser.scripts
         if "function filterVerses()" in script and "function toggleLang()" in script
     )
     result = subprocess.run(
