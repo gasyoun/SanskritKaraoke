@@ -71,7 +71,7 @@ window.addEventListener('DOMContentLoaded', () => {
           title="Номер шлоки">
       </div>
     </div>
-    <label data-i18n="shlokaInputHint">Две строфы · каждая с новой строки</label>
+    <label data-i18n="shlokaInputHint">Две полустрофы или четыре пады: каждая с новой строки. В одной строке разделите части знаком ।</label>
     <textarea id="dev-input" rows="3" data-i18n-placeholder="shlokaPlaceholder" placeholder="व्याप्तचраचरभावविशेषं चिन्मयमेकमनन्तमनादिम् ।&#10;भैरवनाथमनाथशरण्यं त्वन्मयचित्ततया हृदि वन्दे॥१॥" oninput="scheduleSchemeDetect()"></textarea>
     <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
       <span style="font-size:.68rem;font-family:'JetBrains Mono',monospace;color:var(--ink2);white-space:nowrap" data-i18n="encodingLabel">Кодировка:</span>
@@ -438,7 +438,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
   <p class="help-sec">Шаг 1 — Ввод шлоки</p>
-  <p class="help-body">Введите две строфы санскритского текста — каждую с новой строки. Поддерживаются кодировки: <b>Деванагари</b>, <b>IAST</b>, <b>SLP1</b>, <b>Harvard-Kyoto</b>, <b>ITRANS</b>, <b>Velthuis</b>, <b>WX</b>. Кодировка определяется автоматически при вводе — комбобокс под полем обновится. При необходимости выберите кодировку вручную или нажмите <b>авто</b>.</p>
+  <p class="help-body">Введите две полустрофы или четыре пады, каждую с новой строки. Если текст в одной строке, разделите части знаком ।. Не включайте заголовок отдельной строкой. Поддерживаются кодировки: <b>Деванагари</b>, <b>IAST</b>, <b>SLP1</b>, <b>Harvard-Kyoto</b>, <b>ITRANS</b>, <b>Velthuis</b>, <b>WX</b>. Кодировка определяется автоматически при вводе — комбобокс под полем обновится. При необходимости выберите кодировку вручную или нажмите <b>авто</b>.</p>
 
   <p class="help-sec">Шаг 2 — Слогоделение</p>
   <p class="help-body">Выберите режим разбивки на слоги:</p>

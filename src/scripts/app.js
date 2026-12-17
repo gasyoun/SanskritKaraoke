@@ -1,5 +1,5 @@
 // ── Core ES module imports (ADR-0001 strangler fig) ──────────────────────────
-import { devToIast, syllabifyIast as _syllabifyIast,
+import { devToIast, splitVerseHalves, syllabifyIast as _syllabifyIast,
          IAST_LONG_V, IAST_SHORT_V, IAST_ALL_V, IAST_CONS,
        } from '../core/translit.js';
 import { computeSharedColWidths as _coreSharedColWidths, colX as _coreColX,
@@ -207,7 +207,7 @@ function applyPattern(sylWords, pattern) {
 }
 
 function runPipeline() {
-  const devRawInput = document.getElementById('dev-input').value.trim();
+  const devRawInput = document.getElementById('dev-input').value.normalize('NFC').trim();
   // Check for Cyrillic characters
   if (/[а-яёА-ЯЁ]/.test(devRawInput)) {
     const sel2 = document.getElementById('scheme-select');
@@ -245,12 +245,7 @@ function runPipeline() {
   if (!devRaw) { showMsg('Введите текст деванагари', 'err'); return; }
 
   try {
-  // Split into two lines
-  const devLines = devRaw.split(/\n/).map(l => l.trim()).filter(Boolean);
-  if (devLines.length < 1) { showMsg('Введите хотя бы одну строфу', 'err'); return; }
-
-  const dev1 = devLines[0] || '';
-  const dev2 = devLines[1] || devLines[0];
+  const [dev1, dev2] = splitVerseHalves(devRaw);
 
   // Transliterate devanagari → IAST
   const iast1 = devToIast(dev1);
