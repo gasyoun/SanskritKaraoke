@@ -27,14 +27,14 @@ def audio():
 def say(msg): print('PASS',msg,flush=True)
 with sync_playwright() as p:
  b=p.chromium.launch(headless=True,executable_path=CHROME,args=['--no-sandbox','--disable-background-networking','--disable-component-update'])
- ctx=b.new_context(service_workers='block',accept_downloads=True)
+ ctx=b.new_context(service_workers='block',accept_downloads=True,ignore_https_errors=True)
  ctx.route('**/*',serve)
  page=ctx.new_page()
  page.set_default_timeout(8000)
  errors=[]
  page.on('pageerror',lambda ex: errors.append(str(ex)))
- page.goto('http://authoring.invalid/',wait_until='domcontentloaded')
- page.wait_for_function("typeof window.downloadTimingJson==='function' && typeof window.confirmTimingReview==='function'")
+ page.goto('https://authoring.invalid/',wait_until='domcontentloaded')
+ page.wait_for_function("typeof window.downloadTimingJson==='function' && typeof window.chooseSavedTimingSource==='function' && !!crypto.subtle")
  # Capture Blob payloads at the user-initiated anchor boundary; never send them to a server.
  page.evaluate("""() => {window.out=[];const orig=URL.createObjectURL.bind(URL);
  const blobs=new Map();URL.createObjectURL=b=>{const u=orig(b);blobs.set(u,b);return u};
@@ -47,7 +47,7 @@ with sync_playwright() as p:
  def load(doc):
   data=json.dumps(doc,ensure_ascii=False).encode()
   page.locator('input[onchange="loadSession(this)"]').set_input_files({'name':'fixture.json','mimeType':'application/json','buffer':data})
-  page.wait_for_function("document.getElementById('msg').textContent.includes('Сессия загружена') || document.getElementById('msg-header').textContent.includes('Сессия загружена')")
+  page.wait_for_function('!document.querySelector(\'input[onchange="loadSession(this)"]\').files.length')
  def save():
   clear();button('saveSession');o=outs();assert len(o)==1 and o[0][0]=='shloka_session.json',o
   return o[0][1]
@@ -61,7 +61,7 @@ with sync_playwright() as p:
   button('confirmTimingReview')
  def row(words):
   return [dict(syl=w,type='laghu',row=2,col=i,arrow='') for i,w in enumerate(words)]
- built={'version':1,'dev1':'तति','dev2':'तुत','syls':{'s1':row(['ta','ti','tu']),'s2':row(['te','to'])},
+ built={'version':1,'devInput':'तति\nतुत','dev1':'तति','dev2':'तुत','settings':{'sylMode':'user'},'syls':{'s1':row(['ta','ti','tu']),'s2':row(['te','to'])},
   'tapTimes':{'s1':[0.21,0.71,1.16],'s2':[2.1,3.2]},'padaBounds':[[0.2,0.9],[1.1,1.6],[2.1,2.7],[3.2,3.8]]}
  page.locator('#audio-file').set_input_files(audio())
  page.wait_for_function("Number.isFinite(document.getElementById('audio-preview').duration)")
@@ -69,7 +69,7 @@ with sync_playwright() as p:
  load(built)
  for f in ['exportToLibrary','downloadTimingJson','downloadKaraokeMp4','downloadTelegramStoryMp4']: assert_denied(f,'legacy')
  assert save()['tapTimes']==built['tapTimes'];say('legacy: four timed outputs blocked; exact draft preserved')
- review(False);assert_denied('downloadTimingJson','cancel')
+ button('chooseSavedTimingSource');review(False);assert_denied('downloadTimingJson','cancel')
  review(True);assert json_ok().get('generator')=='browser-reviewed-unknown'
  s=save();load(s);assert 'auto_generated' not in json_ok()
  say('cancel has no effect; explicitly reviewed legacy reopens without false manual/auto attribution')
@@ -108,7 +108,7 @@ with sync_playwright() as p:
  button('downloadMp4Muxer');assert 'mp4-muxer' in msg() and 'Черновик' not in msg()
  say('untimed card allowed; static MP4 route is not gated (encoding not exercised)')
  # A new session must not inherit a delayed calculation on the previous one.
- load(built)
+ load(s)
  page.evaluate("""() => {const run=window.teAutoTimingAndSwitch;
  window.teAutoTimingAndSwitch=(...a)=>(window.pendingSynthetic=run(...a));
  window.AudioContext=class extends RealAudioContext {
@@ -118,7 +118,7 @@ with sync_playwright() as p:
  load(high);page.evaluate("async()=>{releaseSynthetic();await Promise.race([pendingSynthetic,new Promise((_,bad)=>setTimeout(()=>bad(Error('late job timeout')),3000))]);window.AudioContext=RealAudioContext}")
  assert json_ok()['s1']==high['tapTimes']['s1'];say('delayed old audio job cannot unlock/overwrite the newly restored session')
  # Exercise the actual manual-tapping button and document keydown handler.
- load(untimed);button('startTapping')
+ load(untimed);button('chooseSavedTimingSource');button('startTapping')
  page.evaluate("()=>document.getElementById('audio-preview').pause()")
  assert_denied('downloadTimingJson','incomplete manual tapping')
  for marker in [0.2,0.6,1.05,2.2,3.3]:
