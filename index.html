@@ -215,6 +215,9 @@ window.addEventListener('DOMContentLoaded', () => {
         <input type="file" accept=".json" style="display:none" onchange="loadSession(this)">
       </label>
     </div>
+    <button type="button" class="btn btn-s" id="btn-timing-source-original" onclick="chooseSavedTimingSource()" hidden>
+      Открыть исходный вариант текста и меток
+    </button>
     <button type="button" class="btn btn-s" onclick="confirmTimingReview()" style="width:100%">Подтвердить проверку тайминга на слух</button>
     <div class="sec" style="margin-bottom:4px;margin-top:8px" data-i18n="driveLabel">Google Drive</div>
     <div style="display:flex;gap:6px">

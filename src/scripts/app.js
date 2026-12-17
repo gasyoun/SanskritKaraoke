@@ -20,6 +20,9 @@ import { detectOnsetsFromPcm, snapToNearest as _snapToNearest,
        } from '../core/timing.js';
 import {timingRecord, timingStatus, timingShape, snapshotMatches, reviewedRecord, usableScores, exportTimingMeta}
   from '../core/timing-readiness.mjs';
+import { sourceRevision, importOriginalSession, separateOnApply, recordingSelection, sha256File,
+  chooseDriveAudio, taskTicket, bindFinishedTimeline, confirmOriginalTimeline, retainSourceOnReopen,
+  sourceAwareTimedExport } from '../core/source-guard.mjs';
 
 // ═══════════════════════════════════════════════
 // DEVELOPER FLAGS
@@ -98,12 +101,135 @@ const TAP = {
 };
 let karaokeRaf = null;  // requestAnimationFrame handle for playback highlight
 
+const timingInput = { applied: null, attached: null, original: null, selectedSaved: null, originalProof: null,
+  detached: [], manual: null, revision: 0, load: 0, explicitAudio: false, driveId: null };
+const fingerprintAudio = recordingSelection();
+const copyJson = value => JSON.parse(JSON.stringify(value));
+
+function readSourceView(base = {}) {
+  const id = name => document.getElementById(name);
+  return {
+    chosen: base.chosen || 'editor',
+    mode: id('syl-mode-std')?.checked ? 'std' : 'user',
+    scheme: id('scheme-select')?.value || '',
+    raw: id('dev-input')?.value || '',
+    halves: [id('s1dev')?.value || '', id('s2dev')?.value || ''],
+    syllables: {s1: DATA.s1.map(({syl,type}) => ({syl,type})), s2: DATA.s2.map(({syl,type}) => ({syl,type}))}
+  };
+}
+
+function stableSourceView() {
+  const now = readSourceView(timingInput.applied || {});
+  const revision = sourceRevision(now);
+  return revision && revision === sourceRevision(timingInput.applied) ? now : null;
+}
+
+function sourceTask() {
+  return taskTicket(stableSourceView(), fingerprintAudio.get(), timingInput.revision);
+}
+
+function sourceTaskIsCurrent(ticket) {
+  return bindFinishedTimeline(ticket, stableSourceView(), fingerprintAudio.get(), timingInput.revision, 'fresh_auto').status === 'bound';
+}
+
+function sourceOptionVisible() {
+  const choose = document.getElementById('btn-timing-source-original');
+  if (choose) choose.hidden = !timingInput.original?.view;
+}
+
+function stashCurrentTimeline() {
+  const view = timingInput.applied;
+  const old = {times:TAP.times, markEvidence:TAP.evidence, recordingSHA:timingInput.attached?.audioSHA};
+  timingInput.detached = separateOnApply(view, null, old, timingInput.detached).detached;
+}
+
+function resetSourceTimeline(keepPada = false) {
+  stashCurrentTimeline();
+  timingInput.revision++;
+  timingInput.attached = timingInput.manual = null;
+  TAP.times = {s1: [], s2: []};
+  TAP.cheatY = {s1: [], s2: []};
+  if (TAP.active) document.getElementById('audio-preview')?.pause();
+  TAP.active = false;
+  clearTimingEvidence();
+  if (!keepPada) _padaBounds = null;
+  setBtnDisabled('btn-karaoke-play', true);
+  setBtnDisabled('btn-karaoke-stop', true);
+  const panel = document.getElementById('edit-timing-block');
+  if (panel) panel.style.display = 'none';
+}
+
+function adoptEditorSource() {
+  const observed = readSourceView(timingInput.applied || {});
+  const rev = sourceRevision(observed);
+  // Rebuilding an exact saved view should not turn a selected original into a
+  // different editor revision merely because the author clicked Run.
+  if (rev && rev === sourceRevision(timingInput.applied)) return;
+  resetSourceTimeline();
+  timingInput.selectedSaved = null;
+  const view = {...observed, chosen:'editor'};
+  timingInput.applied = sourceRevision(view) ? view : null;
+}
+
+function appliedSyllablesEdited() {
+  const prev = timingInput.applied;
+  if (!prev) return; // Imported candidates still need an explicit source choice.
+  const now = readSourceView(prev);
+  // An edit of labels must not implicitly consume a separately edited text box.
+  if (now.raw !== prev.raw || now.scheme !== prev.scheme || now.mode !== prev.mode) return;
+  if (sourceRevision(now) !== sourceRevision(prev)) {
+    resetSourceTimeline();
+    timingInput.applied = {...now, chosen:'editor'};
+    timingInput.selectedSaved = null;
+    showMsg('Слоги изменились. Старые метки сохранены отдельно; проставьте новые.', 'info');
+  }
+}
+
+function chooseSavedTimingSource() {
+  if (!timingInput.original?.revision) {
+    showMsg('В исходном черновике нет полной схемы слогов. Метки сохранены; для экспорта потребуется новая разметка.', 'info');
+    return;
+  }
+  timingInput.load++;
+  stashCurrentTimeline();
+  const original = timingInput.original, kept = timingInput.detached;
+  _applySession(copyJson(original.original), {chosenOriginal: original, detached: kept, originalProof: timingInput.originalProof});
+  showMsg('Выбран сохранённый текст. Для старых меток проверьте выбранную запись на слух.', 'info');
+}
+
+function originalWithAudio(archive) {
+  const proof = timingInput.originalProof;
+  if (!archive || proof?.revision !== archive.revision || !/^[0-9a-f]{64}$/.test(proof.audioSHA || '')) return archive;
+  if (archive.expectedSHA && archive.expectedSHA !== proof.audioSHA) return {...archive, invalidExpectedSHA:true};
+  return {...archive,expectedSHA:proof.audioSHA};
+}
+
+function beginSourceTiming(automatic = false) {
+  if (!sourceTask()) {
+    showMsg('Примените текст и дождитесь проверки выбранной записи. Старые метки остаются в исходном черновике.', 'err');
+    return null;
+  }
+  if (automatic && ['s1','s2'].some(k => TAP.times[k]?.length) &&
+      retainSourceOnReopen(timingInput.attached, stableSourceView(), fingerprintAudio.get()) !== 'source_matches') {
+    resetSourceTimeline();
+    _teUpdatePadasInfo();
+    showMsg('Старые метки сохранены отдельно. Заново отметьте границы на выбранной записи.', 'info');
+    return null;
+  }
+  timingInput.revision++;
+  return sourceTask();
+}
+
 // Keep evidence attached to the exact syllables and marks, not just an editor flag.
 function clearTimingEvidence() {
   TAP.evidence = null;
   TAP.confidence = {s1: [], s2: []};
 }
-function captureTimingEvidence(mode) {
+function captureTimingEvidence(mode, ticket) {
+  const result = bindFinishedTimeline(ticket, stableSourceView(), fingerprintAudio.get(), timingInput.revision,
+    mode === 'tapped' ? 'fresh_manual' : 'fresh_auto');
+  if (result.status !== 'bound') { clearTimingEvidence(); return null; }
+  timingInput.attached = result.binding;
   TAP.evidence = timingRecord(mode, DATA, TAP.times, TAP.confidence);
   return TAP.evidence;
 }
@@ -111,7 +237,9 @@ function currentAudioDuration() {
   return document.getElementById('audio-preview')?.duration;
 }
 function allowTimedExport() {
-  const status = TAP.active ? 'recording' : timingStatus(DATA, TAP.times, TAP.evidence, currentAudioDuration());
+  const original = timingStatus(DATA, TAP.times, TAP.evidence, currentAudioDuration());
+  const status = TAP.active ? 'recording' : original === 'empty' ? 'empty' :
+    sourceAwareTimedExport(timingInput.attached, stableSourceView(), fingerprintAudio.get(), original);
   if (status === 'ready') return true;
   const reasons = {
     confidence: 'Авторазбивка содержит сомнительные или пропущенные оценки.',
@@ -121,9 +249,15 @@ function allowTimedExport() {
     empty: 'Метки ещё не проставлены.',
     bounds: 'Есть метка вне записи или без времени.',
     order: 'Начала слогов должны идти строго по порядку.',
-    recording: 'Тэппинг ещё не завершён.'
+    recording: 'Тэппинг ещё не завершён.',
+    invalid_source_binding: 'Метки пока не привязаны к выбранной версии текста и записи.',
+    text_source_changed: 'Текст или слоги изменены. Примените новую версию и проставьте новые метки.',
+    audio_pending: 'Идёт проверка выбранной записи.',
+    audio_unverified: 'Не удалось проверить выбранную запись.',
+    audio_mismatch: 'Эти метки относятся к другой записи.',
+    timing_unverified: 'Метки пока не проверены.'
   };
-  showMsg(reasons[status] + ' Черновик можно сохранить. Перед экспортом проверьте тайминг на слух.', 'err');
+  showMsg((reasons[status] || reasons.unchecked) + ' Черновик можно сохранить. Перед экспортом проверьте тайминг на слух.', 'err');
   return false;
 }
 function confirmTimingReview() {
@@ -132,7 +266,24 @@ function confirmTimingReview() {
     showMsg('Сначала загрузите запись, дождитесь её готовности и завершите тэппинг.', 'err'); return;
   }
   if (timingShape(DATA, TAP.times, dur)) { allowTimedExport(); return; }
+  const view = stableSourceView(), recording = fingerprintAudio.get();
+  let attached = timingInput.attached;
+  if (attached) {
+    if (retainSourceOnReopen(attached, view, recording) !== 'source_matches') { allowTimedExport(); return; }
+  } else {
+    const check = confirmOriginalTimeline(originalWithAudio(timingInput.selectedSaved), view, recording, TAP.times,
+      {explicitlyChoseAudio: timingInput.explicitAudio || !!timingInput.driveId, listenedToAllMarks: true});
+    if (check.status !== 'bound') {
+      showMsg('Выберите сохранённый текст и его запись либо заново разметьте текущий текст.', 'err');
+      return;
+    }
+    attached = check.binding;
+  }
   if (!confirm('Вы прослушали эту запись и проверили совпадение всех начал слогов с текущими метками?')) return;
+  timingInput.attached = attached;
+  if (attached.origin === 'confirmed_original' && timingInput.selectedSaved?.revision === attached.revision) {
+    timingInput.originalProof = {revision:attached.revision,audioSHA:attached.audioSHA};
+  }
   TAP.evidence = reviewedRecord(DATA, TAP.times, TAP.evidence);
   TAP.confidence = TAP.evidence.confidence;
   showMsg('Проверка на слух записана для этих слогов и меток. Сохраните сессию.', 'ok');
@@ -145,32 +296,41 @@ function setBtnDisabled(id, dis) {
   if (el) el.disabled = dis;
 }
 
-function readAudioFile(file, resetState = true) {
+function readAudioFile(file, resetState = true, driveId = null) {
+  timingInput.load++;
+  timingInput.revision++;
+  timingInput.explicitAudio = driveId === null;
+  timingInput.driveId = driveId;
+  const hashing = fingerprintAudio.select(file);
+  const selection = fingerprintAudio.get().selection;
   audioMime = file.type || 'audio/mp4';
   audioFile = file;
 
   // Всегда сбрасываем waveform — новое аудио, новая диаграмма
-  _waveformPcm = null;
+  _waveformPcm = _waveformFull = null;
   _lastVipulaLabel = null;
   const wCanvas = document.getElementById('waveform-canvas');
   if (wCanvas) wCanvas.style.display = 'none';
 
-  // Сброс разбивки пад и тайминга при загрузке нового файла вручную
-  if (resetState) {
-    _padaBounds = null;
-    TAP.times = { s1: [], s2: [] };
-    clearTimingEvidence();
-    TAP.cheatY = { s1: [], s2: [] };
+  // An unbound imported draft can be listened to but not exported. A bound
+  // timeline stays attached only if the selected bytes produce the same hash.
+  if (resetState && !timingInput.attached && !timingInput.original) {
+    resetSourceTimeline();
     _teUpdatePadasInfo();
-    // Скрыть кнопки перехода в режим тайминга
-    const btnSwitch = document.getElementById('btn-te-switch');
-    const btnReset  = document.getElementById('btn-te-reset');
-    if (btnSwitch) btnSwitch.style.display = 'none';
-    if (btnReset)  btnReset.style.display  = 'none';
   }
+  hashing.then(result => {
+    if (audioFile !== file || result.selection !== fingerprintAudio.get().selection) return;
+    if (timingInput.attached && result.status === 'hashed' && result.sha256 !== timingInput.attached.audioSHA) {
+      resetSourceTimeline();
+      _teUpdatePadasInfo();
+      refreshWaveform();
+      showMsg('Выбрана другая запись. Старые метки сохранены отдельно.', 'info');
+    }
+  });
 
   const r = new FileReader();
   r.onload = e => {
+    if (audioFile !== file || fingerprintAudio.get().selection !== selection) return;
     audioB64 = e.target.result.split(',')[1];
     const drop = document.getElementById('audio-drop');
     drop.classList.add('loaded');
@@ -184,18 +344,20 @@ function readAudioFile(file, resetState = true) {
     if (tapBlock) tapBlock.style.display = '';
 
     // Pre-decode full PCM immediately for pause detection
-    _decodeFullPcm(e.target.result);
+    _decodeFullPcm(e.target.result, file, selection);
 
   };
   r.readAsDataURL(file);
 }
 
-async function _decodeFullPcm(dataUrl) {
+async function _decodeFullPcm(dataUrl, file = audioFile, selection = fingerprintAudio.get().selection) {
+  let actx;
   try {
-    const actx = new (window.AudioContext || window.webkitAudioContext)();
+    actx = new (window.AudioContext || window.webkitAudioContext)();
     const resp = await fetch(dataUrl);
     const buf = await resp.arrayBuffer();
     const decoded = await actx.decodeAudioData(buf);
+    if (audioFile !== file || fingerprintAudio.get().selection !== selection) return;
     _waveformSr = decoded.sampleRate;
     const ch = decoded.getChannelData(0);
     _waveformFull = new Float32Array(ch.length);
@@ -212,11 +374,11 @@ async function _decodeFullPcm(dataUrl) {
       pcm[i] = max;
     }
     _waveformPcm = pcm;
-    actx.close();
     // Show waveform canvas
     const canvas = document.getElementById('waveform-canvas');
     if (canvas) { canvas.style.display = ''; refreshWaveform(); }
   } catch(e) { console.warn('PCM decode error:', e); }
+  finally { if (actx) await actx.close().catch(() => {}); }
 }
 
 // ═══════════════════════════════════════════════
@@ -314,6 +476,8 @@ function runPipeline() {
   // Восстанавливаем пометки випулы после пересборки DATA
   if (_lastVipulaLabel) detectAndMarkVipula(_lastVipulaLabel);
   DATA.s2 = sylsRaw2.map((s, i) => ({ ...s, devSyl: transliterateToDev(s.syl, 'IAST'), row: i < pat2.length ? pat2[i] : (pat2.length ? pat2[pat2.length-1] : 1), col: i, arrow: arr2[i] || '' }));
+
+  adoptEditorSource();
 
   // Populate editable syllable fields
   const schemeInfo = detectedScheme !== 'DEV' ? ` · кодировка: ${schemeLabel}` : '';
@@ -886,7 +1050,7 @@ function closeCtx() { document.getElementById('ctx').classList.remove('show'); }
 function ctxSetType(type) {
   if (!ctxTarget) return;
   const syl = DATA[ctxTarget.key].find(s => s.col === ctxTarget.col);
-  if (syl) { syl.type = type; rebuildTable(ctxTarget.key); }
+  if (syl) { syl.type = type; appliedSyllablesEdited(); rebuildTable(ctxTarget.key); }
   closeCtx();
 }
 function ctxMoveRow(row) {
@@ -995,6 +1159,7 @@ function pushHistory(key) {
 function undoRows(key) {
   if (!HISTORY[key]) return;
   DATA[key] = HISTORY[key];
+  appliedSyllablesEdited();
   HISTORY[key] = null;
   const block = document.getElementById('block-' + key);
   if (block) {
@@ -1084,6 +1249,7 @@ function buildCheatTable(key, container) {
         DATA[key][i].devSyl = transliterateToDev(syl, 'IAST');
         // Update weight
         DATA[key][i].type = isGuru(syl) ? 'guru' : 'laghu';
+        appliedSyllablesEdited();
         td1.textContent = syl + arrow;
         // Rebuild wave
         const block = document.getElementById('block-' + key);
@@ -2307,6 +2473,17 @@ function _buildSessionState() {
     },
     tapTimes: { s1: TAP.times.s1 || [], s2: TAP.times.s2 || [] },
     timingEvidence: TAP.evidence,
+    timingSource: timingInput.attached,
+    sourceAudio: timingInput.attached ? {sha256: timingInput.attached.audioSHA,
+      driveFileId: fingerprintAudio.get().sha256 === timingInput.attached.audioSHA ? timingInput.driveId : null} : null,
+    appliedTimingSource: timingInput.applied ? {
+      chosen: timingInput.applied.chosen, scheme: timingInput.applied.scheme,
+      mode: timingInput.applied.mode, raw: timingInput.applied.raw,
+      revision: sourceRevision(timingInput.applied)
+    } : null,
+    originalSourceDraft: timingInput.original?.original || null,
+    originalSourceAudioBinding: timingInput.originalProof,
+    detachedTimingDrafts: timingInput.detached,
     cheatY:   { s1: TAP.cheatY.s1 || [], s2: TAP.cheatY.s2 || [] },
     padaBounds: _padaBounds ? _padaBounds.map(b => [b[0], b[1]]) : null,
     // Cheatsheets per key (from DOM after render)
@@ -2334,7 +2511,18 @@ function saveSession() {
   showMsg('✓ Сессия сохранена', 'ok');
 }
 
-function _applySession(state) {
+function _applySession(state, {chosenOriginal = null, detached = null, originalProof = null} = {}) {
+  timingInput.load++;
+  timingInput.revision++;
+  const {originalSourceDraft, originalSourceAudioBinding, detachedTimingDrafts, ...standalone} = state;
+  timingInput.original = chosenOriginal || importOriginalSession(originalSourceDraft || standalone);
+  const proof = originalProof || originalSourceAudioBinding;
+  timingInput.originalProof = proof?.revision === timingInput.original.revision &&
+    /^[0-9a-f]{64}$/.test(proof?.audioSHA || '') ? copyJson(proof) : null;
+  timingInput.detached = detached || (Array.isArray(detachedTimingDrafts) ? copyJson(detachedTimingDrafts) : []);
+  timingInput.selectedSaved = chosenOriginal;
+  timingInput.applied = timingInput.attached = timingInput.manual = null;
+  sourceOptionVisible();
   // Сброс предыдущего состояния тайминга перед применением новой сессии
   TAP.times  = { s1: [], s2: [] };
   TAP.active = false;
@@ -2342,22 +2530,23 @@ function _applySession(state) {
   TAP.cheatY = { s1: [], s2: [] };
   _padaBounds = null;
 
-  // Restore text
-      if (state.devInput !== undefined) {
-        document.getElementById('dev-input').value = state.devInput;
+  // Both original text witnesses survive in the immutable snapshot. Only the
+  // explicit "use saved" action selects the saved halves over the pending input.
+      if (chosenOriginal?.view || state.devInput !== undefined) {
+        document.getElementById('dev-input').value = chosenOriginal?.view?.raw ?? state.devInput;
         scheduleSchemeDetect();
       }
 
       // Restore DATA
       // Restore cheatY
       if (state.cheatY) {
-        TAP.cheatY.s1 = state.cheatY.s1 || [];
-        TAP.cheatY.s2 = state.cheatY.s2 || [];
+        TAP.cheatY.s1 = [...(state.cheatY.s1 || [])];
+        TAP.cheatY.s2 = [...(state.cheatY.s2 || [])];
       }
 
+      const hasSavedSyllables = ['s1','s2'].every(k => Array.isArray(state.syls?.[k]) && state.syls[k].length);
+      for (const k of ['s1','s2']) DATA[k] = Array.isArray(state.syls?.[k]) ? copyJson(state.syls[k]) : [];
       if (state.syls) {
-        if (state.syls.s1) DATA.s1 = state.syls.s1;
-        if (state.syls.s2) DATA.s2 = state.syls.s2;
         // Recalculate devSyl in case it's missing from older session files
         ['s1','s2'].forEach(k => DATA[k].forEach(s => { if (!s.devSyl) s.devSyl = transliterateToDev(s.syl, 'IAST'); }));
       }
@@ -2434,12 +2623,28 @@ function _applySession(state) {
         });
       }
 
-      if (state.padaBounds) {
-        _padaBounds = state.padaBounds;
+      if (chosenOriginal?.view) {
+        const scheme = document.getElementById('scheme-select');
+        if (scheme) scheme.value = chosenOriginal.view.scheme;
+        const restored = readSourceView(chosenOriginal.view);
+        if (sourceRevision(restored) === chosenOriginal.revision) timingInput.applied = restored;
+      } else if (state.appliedTimingSource && hasSavedSyllables) {
+        const meta = state.appliedTimingSource;
+        const restored = {...readSourceView(meta), raw:meta.raw, mode:meta.mode, scheme:meta.scheme};
+        if (sourceRevision(restored) && sourceRevision(restored) === meta.revision) {
+          timingInput.applied = restored;
+          if (state.timingSource?.revision === meta.revision) timingInput.attached = copyJson(state.timingSource);
+          const scheme = document.getElementById('scheme-select');
+          if (scheme && restored.raw === document.getElementById('dev-input').value) scheme.value = restored.scheme;
+        }
       }
-      if (state.tapTimes) {
-        TAP.times.s1 = state.tapTimes.s1 || [];
-        TAP.times.s2 = state.tapTimes.s2 || [];
+
+      if (hasSavedSyllables && state.padaBounds) {
+        _padaBounds = copyJson(state.padaBounds);
+      }
+      if (hasSavedSyllables && state.tapTimes) {
+        TAP.times.s1 = Array.isArray(state.tapTimes.s1) ? [...state.tapTimes.s1] : [];
+        TAP.times.s2 = Array.isArray(state.tapTimes.s2) ? [...state.tapTimes.s2] : [];
         const ev = state.timingEvidence;
         if (ev?.version === 1) {
           TAP.evidence = ev; // Restore as-is; never recertify against a changed draft.
@@ -2456,7 +2661,9 @@ function _applySession(state) {
         }
         if (hasTimings) requestAnimationFrame(() => { _waveformPcm = null; drawWaveform(); });
       }
-  showMsg('✓ Сессия загружена', 'ok');
+  if (!timingInput.applied && hasSavedSyllables && (TAP.times.s1.length || TAP.times.s2.length)) {
+    showMsg('Сессия открыта как черновик. Укажите сохранённый вариант или примените новый текст.', 'info');
+  } else showMsg('✓ Сессия загружена', 'ok');
   // Перерисовать диаграмму с актуальными падами после применения сессии
   setTimeout(refreshWaveform, 100);
   // Пометить випулу если метр уже определён
@@ -2476,8 +2683,10 @@ function _applySession(state) {
 function loadSession(input) {
   const file = input.files[0];
   if (!file) return;
+  const load = ++timingInput.load;
   const reader = new FileReader();
   reader.onload = e => {
+    if (load !== timingInput.load) return;
     try {
       const state = JSON.parse(e.target.result);
       _applySession(state);
@@ -3458,11 +3667,11 @@ function startTapping() {
   const preview = document.getElementById('audio-preview');
   if (!preview || !preview.src || preview.style.display === 'none') { showMsg('Сначала загрузите аудио', 'err'); return; }
 
-  // Reset cursors
-  clearTimingEvidence();
+  if (!sourceTask()) { beginSourceTiming(); return; }
+  resetSourceTimeline(true);
+  timingInput.manual = beginSourceTiming();
+  if (!timingInput.manual) return;
   TAP.cursor = { s1: 0, s2: 0 };
-  if (!TAP.times.s1) TAP.times.s1 = [];
-  if (!TAP.times.s2) TAP.times.s2 = [];
 
   // Set speed and play
   preview.playbackRate = TAP.playRate;
@@ -3526,6 +3735,11 @@ document.addEventListener('keydown', e => {
 
   const preview = document.getElementById('audio-preview');
   if (!preview) return;
+  if (!sourceTaskIsCurrent(timingInput.manual)) {
+    resetSourceTimeline(true);
+    showMsg('Источник изменился во время тэппинга. Начните разметку заново.', 'err');
+    return;
+  }
   const t = preview.currentTime;
 
   // Assign to whichever strophe still has unset syllables, alternating s1→s2→s1...
@@ -3553,7 +3767,8 @@ document.addEventListener('keydown', e => {
   if (TAP.cursor.s1 >= n1 && TAP.cursor.s2 >= n2) {
     TAP.active = false;
     clearTimingEvidence();
-    captureTimingEvidence('tapped');
+    captureTimingEvidence('tapped', timingInput.manual);
+    timingInput.manual = null;
     preview.pause();
     preview.playbackRate = 1.0;
     setBtnDisabled('btn-karaoke-play', false);
@@ -3849,9 +4064,12 @@ function _flashSyllable(key, idx) {
 // PADA BOUNDARY DETECTION & AUTO-TIMING
 // ══════════════════════════════════════════════════════════════════════════════
 
-function calcAutoTiming() {
+function calcAutoTiming(ticket = null) {
   if (!_padaBounds) { showMsg('Сначала найдите границы пад', 'err'); return; }
   if (!DATA.s1.length && !DATA.s2.length) { showMsg('Сначала постройте диаграмму', 'err'); return; }
+
+  const sourceJob = ticket || beginSourceTiming(true);
+  if (!sourceJob || !sourceTaskIsCurrent(sourceJob)) return false;
 
   const lastLaghuAsGuru = document.getElementById('opt-last-laghu-as-guru')?.checked || false;
 
@@ -3896,7 +4114,7 @@ function calcAutoTiming() {
     times.forEach((t, i) => { TAP.times[key][from + i] = t; });
     wroteTiming = true;
   });
-  if (wroteTiming) { clearTimingEvidence(); captureTimingEvidence('linear'); }
+  if (wroteTiming) { clearTimingEvidence(); captureTimingEvidence('linear', sourceJob); }
 
   refreshWaveform();
 
@@ -3907,6 +4125,7 @@ function calcAutoTiming() {
     return `П${pi+1}: ${unitDur.toFixed(3)}с`;
   }).join('  ·  ');
   showMsg('✓ Тайминг вычислен. Лагху: ' + laghuInfo, 'ok');
+  return wroteTiming;
 }
 
 // ── Drag pada boundaries on waveform ─────────────────────────────────────────
@@ -4399,10 +4618,14 @@ async function teAutoTimingAndSwitch() {
 
   if (!_padaBounds) { showMsg('Сначала найдите границы пад', 'err'); return; }
   // Keep the draft non-exportable while asynchronous detection is in flight.
-  calcAutoTiming();
+  const sourceJob = beginSourceTiming(true);
+  if (!sourceJob) return;
+  calcAutoTiming(sourceJob);
   clearTimingEvidence();
-  const ticket = captureTimingEvidence('linear'), inputAudio = audioFile;
-  const current = () => audioFile === inputAudio && TAP.evidence === ticket && snapshotMatches(ticket, DATA, TAP.times);
+  const ticket = captureTimingEvidence('linear', sourceJob), inputAudio = audioFile;
+  if (!ticket) return;
+  const current = () => audioFile === inputAudio && sourceTaskIsCurrent(sourceJob) &&
+    TAP.evidence === ticket && snapshotMatches(ticket, DATA, TAP.times);
 
   // Step 2: decode audio
   showMsg('Анализ волны…', 'info');
@@ -4461,7 +4684,7 @@ async function teAutoTimingAndSwitch() {
     TAP.confidence[key] = conf;
   }
   TAP.times = aligned;
-  captureTimingEvidence('auto');
+  captureTimingEvidence('auto', sourceJob);
 
   refreshWaveform();
   openTimingEditorInMode('timing');
@@ -4501,10 +4724,11 @@ function teStartTapping() {
   if (!DATA.s1.length && !DATA.s2.length) { showMsg('Сначала постройте диаграмму', 'err'); return; }
   const preview = document.getElementById('audio-preview');
   if (!preview || !preview.src || preview.style.display === 'none') { showMsg('Сначала загрузите аудио', 'err'); return; }
-  clearTimingEvidence();
+  if (!sourceTask()) { beginSourceTiming(); return; }
+  resetSourceTimeline(true);
+  timingInput.manual = beginSourceTiming();
+  if (!timingInput.manual) return;
   TAP.cursor = { s1: 0, s2: 0 };
-  if (!TAP.times.s1) TAP.times.s1 = [];
-  if (!TAP.times.s2) TAP.times.s2 = [];
   preview.playbackRate = TAP.playRate || 1.0;
   preview.currentTime = 0;
   preview.play();
@@ -6267,64 +6491,69 @@ async function gdriveLoad() {
     _gdOpen('load', async (folderId, folderName, selectedFile) => {
       showMsg('Google Drive: загрузка…', 'ok');
       try {
-        let sessionFileId, sessionFileName;
-
-        if (selectedFile) {
-          // Пользователь выбрал конкретный json — ищем аудио в той же папке
-          sessionFileId   = selectedFile.id;
-          sessionFileName = selectedFile.name;
-
-          const filesRes = await fetch(
-            `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${folderId}' in parents and trashed=false`)}&fields=files(id,name,mimeType)&includeItemsFromAllDrives=true&supportsAllDrives=true`,
-            { headers: { Authorization: 'Bearer ' + GDRIVE.accessToken } }
-          );
-          const files = (await filesRes.json()).files || [];
-          const audioEntry = files.find(f => f.mimeType?.startsWith('audio/'));
-          if (audioEntry) {
-            const audioBlob = await (await fetch(
-              `https://www.googleapis.com/drive/v3/files/${audioEntry.id}?alt=media`,
-              { headers: { Authorization: 'Bearer ' + GDRIVE.accessToken } }
-            )).blob();
-            readAudioFile(new File([audioBlob], audioEntry.name, { type: audioBlob.type }), false);
-            await new Promise(r => setTimeout(r, 300));
-          }
-        } else {
-          // Ищем session.json или любой json в папке
-          const filesRes = await fetch(
-            `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${folderId}' in parents and trashed=false`)}&fields=files(id,name,mimeType)&includeItemsFromAllDrives=true&supportsAllDrives=true`,
-            { headers: { Authorization: 'Bearer ' + GDRIVE.accessToken } }
-          );
-          const files = (await filesRes.json()).files || [];
-          const sf = files.find(f => f.name === 'session.json') || files.find(f => f.name.endsWith('.json'));
-          if (!sf) {
-            const names = files.map(f => f.name).join(', ') || '(пусто)';
-            showMsg(`JSON не найден в «${folderName}». Файлы: ${names}`, 'err'); return;
-          }
-          sessionFileId   = sf.id;
-          sessionFileName = sf.name;
-
-          // Загружаем аудио
-          const audioEntry = files.find(f => f.mimeType?.startsWith('audio/'));
-          if (audioEntry) {
-            const audioBlob = await (await fetch(
-              `https://www.googleapis.com/drive/v3/files/${audioEntry.id}?alt=media`,
-              { headers: { Authorization: 'Bearer ' + GDRIVE.accessToken } }
-            )).blob();
-            readAudioFile(new File([audioBlob], audioEntry.name, { type: audioBlob.type }), false);
-            await new Promise(r => setTimeout(r, 300));
-          }
+        let request = ++timingInput.load;
+        const headers = { Authorization: 'Bearer ' + GDRIVE.accessToken };
+        const filesRes = await fetch(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${folderId}' in parents and trashed=false`)}&fields=files(id,name,mimeType),nextPageToken&includeItemsFromAllDrives=true&supportsAllDrives=true`,
+          {headers}
+        );
+        if (request !== timingInput.load) return;
+        if (!filesRes.ok) throw Error('Не удалось прочитать список файлов');
+        const list = await filesRes.json();
+        const files = list.files || [];
+        const candidates = files.filter(f => f.name?.endsWith('.json'));
+        const canonical = candidates.filter(f => f.name === 'session.json');
+        const sf = selectedFile || (list.nextPageToken ? null : canonical.length === 1 ? canonical[0] :
+          candidates.length === 1 ? candidates[0] : null);
+        if (!sf?.id) {
+          showMsg('Выберите конкретный JSON сессии. Подходящих файлов нет или их несколько.', 'err'); return;
         }
+        const sessionFileName = sf.name;
+        const stateRes = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(sf.id)}?alt=media`,
+          {headers}
+        );
+        if (!stateRes.ok) throw Error('Не удалось загрузить JSON сессии');
+        const state = await stateRes.json();
+        if (request !== timingInput.load) return;
 
-        const state = await (await fetch(
-          `https://www.googleapis.com/drive/v3/files/${sessionFileId}?alt=media`,
-          { headers: { Authorization: 'Bearer ' + GDRIVE.accessToken } }
-        )).json();
-
+        // Never bind an already open or neighbouring recording to a new Drive draft.
+        const previousPreview = document.getElementById('audio-preview');
+        if (previousPreview) { previousPreview.pause(); previousPreview.removeAttribute('src'); previousPreview.style.display = 'none'; }
+        audioFile = null;
+        audioB64 = '';
+        _waveformPcm = _waveformFull = null;
+        fingerprintAudio.clear();
+        timingInput.explicitAudio = false;
+        timingInput.driveId = null;
         _applySession(state);
+        request = timingInput.load;
+
+        const source = state.sourceAudio;
+        const choice = chooseDriveAudio(files, source?.driveFileId);
+        let loadedExpectedAudio = false;
+        if (choice.status === 'selected' && typeof source?.sha256 === 'string' && /^[0-9a-f]{64}$/.test(source.sha256)) {
+          try {
+            const audioRes = await fetch(
+              `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(choice.fileId)}?alt=media`, {headers});
+            if (audioRes.ok) {
+              const bytes = await audioRes.blob();
+              const actualSHA = await sha256File(bytes);
+              if (request !== timingInput.load) return;
+              if (actualSHA === source.sha256) {
+                const audio = files.find(f => f.id === choice.fileId);
+                readAudioFile(new File([bytes], audio.name, {type:bytes.type || audio.mimeType}), false, audio.id);
+                loadedExpectedAudio = true;
+              }
+            }
+          } catch { /* Leave the draft untouched; the user can choose the right file manually. */ }
+        }
+        if (!loadedExpectedAudio && request !== timingInput.load) return;
         _GD.lastFolderId   = folderId;
         _GD.lastFolderName = folderName;
         _GD.lastStack      = [..._GD.stack]; // запоминаем весь путь
-        showMsg(`✓ Загружено: «${sessionFileName}»`, 'ok');
+        showMsg(loadedExpectedAudio ? `✓ Загружено: «${sessionFileName}» и его запись` :
+          `Загружен черновик «${sessionFileName}». Выберите его аудиозапись вручную.`, loadedExpectedAudio ? 'ok' : 'info');
       } catch(e) {
         showMsg('Ошибка Drive: ' + e.message, 'err');
       }
@@ -7202,6 +7431,10 @@ window.karaokePlay             = karaokePlay;
 window.karaokeStop             = karaokeStop;
 window.setTapRate              = value => { const rate = Number(value); if ([0.5, 0.75, 1].includes(rate)) TAP.playRate = rate; };
 window.confirmTimingReview     = confirmTimingReview;
+window.chooseSavedTimingSource = chooseSavedTimingSource;
+for (const id of ['dev-input','scheme-select','syl-mode-user','syl-mode-std']) {
+  document.getElementById(id)?.addEventListener('input', () => { timingInput.revision++; timingInput.load++; });
+}
 window.runPipeline             = runPipeline;
 window._applySession           = _applySession; // student.html session loader + waitForApp gate
 window.rebuildAll              = rebuildAll;
