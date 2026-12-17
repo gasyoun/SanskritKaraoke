@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sanskrit-karaoke-v1.5.16-timing-source-media-export';
+const CACHE_NAME = 'sanskrit-karaoke-v1.5.17-timing-source-media-export-display-end';
 const ASSETS = [
   'catalogue.html',
   'student.html',
@@ -12,6 +12,8 @@ const ASSETS = [
   'src/core/source-guard.mjs',
   'src/core/browser-aac.mjs',
   'src/core/svg.js',
+  'src/core/karaoke-frame.js',
+  'src/core/export-display-timeline.mjs',
   'src/core/translit.js',
   'src/scripts/srs.js',
   'src/scripts/quizzes.js',
