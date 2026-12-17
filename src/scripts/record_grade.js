@@ -15,6 +15,7 @@
 
   const DEFAULT_ENDPOINT = 'https://samskrte.ru/sk-grade/api/grade';
   const MAX_RECORD_S = 90;
+  let shownGrade = null;
   const HEAT = {
     ok:   '#2E7D32',
     warn: '#F9A825',
@@ -199,6 +200,38 @@
     });
   }
 
+  function showGrade(result, id = verseId()) {
+    shownGrade = { id, result };
+    renderResult(result);
+    paintHeat(result);
+  }
+
+  function forgetGrade() {
+    shownGrade = null;
+    clearHeat();
+  }
+
+  function observeWaveRebuilds() {
+    const main = document.getElementById('main-area');
+    if (!main) return;
+    // The app replaces individual waves as well as rebuilding the whole main
+    // area. Watch mounted wrappers, not our own rings/strips (avoids a loop).
+    const waveSelector = '.wave-svg-wrap';
+    const observer = new MutationObserver((records) => {
+      if (!shownGrade || !records.some(({ addedNodes }) =>
+        Array.from(addedNodes).some((node) => node.nodeType === 1 &&
+          (node.matches(waveSelector) || node.querySelector(waveSelector))))) return;
+      if (shownGrade.id !== verseId()) {
+        forgetGrade();
+        const box = document.getElementById('rg-result');
+        if (box) box.style.display = 'none';
+        return;
+      }
+      paintHeat(shownGrade.result);
+    });
+    observer.observe(main, { childList: true, subtree: true });
+  }
+
   // ── record + grade ───────────────────────────────────────────────────────
   let recorder = null;
   let recordTimer = null;
@@ -284,20 +317,21 @@
   }
 
   async function gradeBlob(blob, btn) {
+    const id = verseId();
     status('Оцениваю…', '');
     btn.disabled = true;
     try {
       const res = await fetch(
-        `${gradeEndpoint()}?verse=${encodeURIComponent(verseId() || '')}`,
+        `${gradeEndpoint()}?verse=${encodeURIComponent(id || '')}`,
         { method: 'POST', body: blob,
           headers: { 'Content-Type': blob.type || 'audio/webm' } });
       const data = await res.json().catch(() => ({}));
+      if (id !== verseId()) return;
       if (!res.ok) {
         status(data.error || `Ошибка сервера (${res.status})`, 'err');
         return;
       }
-      renderResult(data);
-      paintHeat(data);
+      showGrade(data, id);
       if (data.too_quiet || data.rhythm_percent === null ||
           data.rhythm_percent === undefined) {
         status('Услышано слишком мало — прочитай стих вслух', 'err');
@@ -322,6 +356,7 @@
     if (!anchor || !anchor.parentNode) return;
     const card = buildCard();
     anchor.insertAdjacentElement('afterend', card);
+    observeWaveRebuilds();
     const btn = document.getElementById('rg-record-btn');
     // ONE permanent handler for the button's whole life: stop while recording,
     // start otherwise. startRecording used to overwrite onclick with a bare
@@ -339,5 +374,5 @@
   } else {
     init();
   }
-  window.SKRecordGrade = { init, repaint: paintHeat, render: renderResult, clear: clearHeat };
+  window.SKRecordGrade = { init, repaint: paintHeat, render: showGrade, clear: forgetGrade };
 })();

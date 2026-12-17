@@ -41,8 +41,9 @@ Sample: [tools/fixtures/subh_2745_grade_sample.json](https://github.com/gasyoun/
 **Frontend:** [src/scripts/record_grade.js](https://github.com/gasyoun/SanskritKaraoke/blob/main/src/scripts/record_grade.js).
 Heat rings are additive SVG overlays on `g.syl-node[data-key][data-col]`
 (tooltip: syllable · points · ms); a numeric strip renders under each wave.
-The wave SVG rebuilds on some UI actions and wipes the rings — the result
-card survives; `window.SKRecordGrade.repaint(lastResult)` restores heat.
+After a wave redraw, `record_grade.js` reapplies the latest score for the
+same verse, without requesting a new grade. A different verse does not
+inherit the previous rings, numeric strips, or result card.
 
 ## Dev run (60-second manual flow)
 
@@ -169,7 +170,6 @@ script then also pings it ok//fail, mirroring `samskrte-internals-heartbeat`
 - bhg_2_47 grades against the synthetic H3261 fixture (`auto_generated: true`)
   — dev-only stand-in until the G1 rights gate ships real reference audio.
   NO reference audio is published by this feature (timing JSON only).
-- Heat rings/strip do not survive a wave rebuild; the result card does.
 
 ## Tests
 
@@ -180,5 +180,10 @@ error paths) ·
 [tests/test_grade_server_e2e.py](https://github.com/gasyoun/SanskritKaraoke/blob/main/tests/test_grade_server_e2e.py)
 (spawned server, healthz, CORS preflight, POST → grade JSON, 4xx error
 contracts).
+
+For the display-only regression, run `node tools/smoke_grade_repaint.cjs`
+with Playwright and local Chromium. It opens `student.html` with a synthetic
+verse and grade, checks both script toggles, full render, verse switch and
+clear, and does not record or POST audio.
 
 _Dr. Mārcis Gasūns_
