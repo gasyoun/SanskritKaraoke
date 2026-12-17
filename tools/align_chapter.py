@@ -60,12 +60,12 @@ def dev_to_iast(text):
     i = 0
     while i < len(chars):
         ch = chars[i]
-        if ch in (' ', '\n'):
+        if ch.isspace():
             out.append(' ')
             i += 1
             continue
-        if ch in '।॥।॥':
-            out.append(ch)
+        if ch in '।॥|':
+            out.append('।' if ch == '|' else ch)
             i += 1
             continue
         if ch == 'ॐ':
@@ -620,16 +620,12 @@ def whisper_warp_times(syls_s1, syls_s2, word_times):
     [...]} or None when unusable.
     """
 def _verse_word_tokens(verse):
-    """Whitespace/hyphen word tokens of s1+s2 (transliterated to IAST),
-    lowercased, punctuation-stripped."""
+    """IAST word anchors; a written boundary or verse number is not a word."""
     text = dev_to_iast(f"{verse.get('s1', '')} {verse.get('s2', '')}")
-    toks = [t for t in re.split(r'[\s\-–—|/]+', text) if t]
-    out = []
-    for t in toks:
-        t = re.sub(r'[।॥.,;:!?]', '', t).lower()
-        if t:
-            out.append(t)
-    return out
+    # Split *at* daṇḍa before any cleanup. Removing it inside a token
+    # collapses अ।इ to ai, a single nucleus, and shifts the later windows.
+    return [token.lower() for token in re.split(r'[\s।॥|/.,;:!?\-–—]+', text)
+            if token and not token.isdecimal()]
 
 
 def whisper_token_windows(verse_tokens, heard_words):

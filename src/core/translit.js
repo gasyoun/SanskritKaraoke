@@ -33,8 +33,8 @@ export function devToIast(text) {
   let i = 0;
   while (i < chars.length) {
     const ch = chars[i];
-    if (ch === ' ' || ch === '\n') { out.push(' '); i++; continue; }
-    if ('।॥।॥'.includes(ch)) { out.push(ch); i++; continue; }
+    if (/\s/u.test(ch)) { out.push(' '); i++; continue; }
+    if ('।॥|'.includes(ch)) { out.push(ch === '|' ? '।' : ch); i++; continue; }
     if (ch === 'ॐ') { out.push('oṃ'); i++; continue; }
     if (ch >= '०' && ch <= '९') { out.push(String(ch.codePointAt(0) - 0x0966)); i++; continue; }
     if (DEV_VOW_IND[ch]) {
@@ -158,6 +158,58 @@ export function syllabifyIast(iast, opts = {}) {
     syls.push({ syl: cons1 + vow + vowSuffix + cons2, type: heavy ? 'guru' : 'laghu' });
   }
   return syls;
+}
+
+/**
+ * Parse an entire, already-transliterated verse before mutating authoring state.
+ * Physical lines are authoritative: 2 half-verses, or 4 individual pādas.
+ * With one physical line, require 2 or 4 explicitly delimited text units.
+ * Never invent the second half, discard a heading, or infer it from meter.
+ */
+export function splitVerseHalves(devText) {
+  const formatError = () => new Error(
+    'Не удалось разделить шлоку. Введите две полустрофы с новой строки, четыре пады с новой строки или разделите полустрофы знаком ।.'
+  );
+  const hasLetters = s => /\p{L}/u.test(s);
+  const decoration = s => /^[\s।॥०-९0-9-]+$/u.test(s) && /[।॥०-९0-9]/u.test(s);
+  const requireSound = s => {
+    if (!syllabifyIast(devToIast(s)).length) throw formatError();
+    return s;
+  };
+  // Preserve explicit numbering and punctuation in the hidden/export text.
+  const rows = [];
+  for (const raw of devText.split(/\r\n|[\r\n\u2028\u2029]/u)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if ([...line].some(c => /\p{L}/u.test(c) && !/\p{Script=Devanagari}/u.test(c))) {
+      throw new Error('После транслитерации остались буквы другой письменности. Проверьте текст и выбранную кодировку.');
+    }
+    if (hasLetters(line)) rows.push(requireSound(line));
+    else if (rows.length && decoration(line)) rows[rows.length - 1] += ' ' + line;
+    else throw formatError();
+  }
+  if (rows.length === 2) return rows;
+  let units = rows;
+  if (rows.length === 1) {
+    units = [];
+    // Keep each daṇḍa with the preceding unit, including a final ॥१२॥.
+    let prefix = '';
+    for (const m of rows[0].matchAll(/[^।॥]+(?:[।॥]+|$)|[।॥]+/gu)) {
+      const part = m[0].trim();
+      if (!part) continue;
+      if (hasLetters(part)) { units.push(requireSound(prefix + part)); prefix = ''; }
+      else if (units.length && decoration(part)) units[units.length - 1] += part;
+      else if (!units.length && decoration(part)) prefix += part;
+      else throw formatError();
+    }
+    if (units.length === 2) return units;
+  }
+  if (units.length !== 4) throw formatError();
+  // In four-line input a physical pāda break is a hard syllabification
+  // boundary. Record it if the user did not already write a daṇḍa there.
+  const join = (a, b) => /[।॥](?:[०-९0-9\s।॥]*)$/u.test(a)
+    ? a + ' ' + b : a + ' । ' + b;
+  return [join(units[0], units[1]), join(units[2], units[3])];
 }
 
 const LONG_V = ['ā','ī','ū','ṝ','e','o','ai','au'];
