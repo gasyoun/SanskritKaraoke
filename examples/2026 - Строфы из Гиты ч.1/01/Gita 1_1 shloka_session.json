@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "devInput": "तं तथा कृपया-विष्ट-मश्रु-पूर्णाकु-लेक्षणम् \nविषीदन्त-मिदं वाक्य-मुवाच मधु-सूदनः ॥२-१॥\n",
+  "dev1": "तं तथा कृपया-विष्ट-मश्रु-पूर्णाकु-लेक्षणम्",
+  "dev2": "विषीदन्त-मिदं वाक्य-मुवाच मधु-सूदनः ॥२-१॥",
+  "syls": {
+    "s1": [
+      {
+        "syl": "taṃ",
+        "type": "guru",
+        "row": 1,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "ta",
+        "type": "laghu",
+        "row": 0,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "thā",
+        "type": "guru",
+        "row": 1,
+        "col": 2,
+        "arrow": "↓"
+      },
+      {
+        "syl": "kṛ",
+        "type": "laghu",
+        "row": 1,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "pa",
+        "type": "laghu",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "yā",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "viṣ",
+        "type": "guru",
+        "row": 2,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "ṭa",
+        "type": "laghu",
+        "row": 2,
+        "col": 7,
+        "arrow": ""
+      },
+      {
+        "syl": "maś",
+        "type": "guru",
+        "row": 4,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "ru",
+        "type": "laghu",
+        "row": 2,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "pū",
+        "type": "guru",
+        "row": 1,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "rṇā",
+        "type": "guru",
+        "row": 0,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "ku",
+        "type": "laghu",
+        "row": 1,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "le",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "kṣa",
+        "type": "laghu",
+        "row": 0,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "ṇam",
+        "type": "guru",
+        "row": 1,
+        "col": 15,
+        "arrow": ""
+      }
+    ],
+    "s2": [
+      {
+        "syl": "vi",
+        "type": "laghu",
+        "row": 2,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "ṣī",
+        "type": "guru",
+        "row": 1,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "dan",
+        "type": "guru",
+        "row": 2,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "ta",
+        "type": "laghu",
+        "row": 1,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "mi",
+        "type": "laghu",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "daṃ",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "vā",
+        "type": "guru",
+        "row": 2,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "kya",
+        "type": "laghu",
+        "row": 2,
+        "col": 7,
+        "arrow": ""
+      },
+      {
+        "syl": "mu",
+        "type": "laghu",
+        "row": 4,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "vā",
+        "type": "guru",
+        "row": 2,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "ca",
+        "type": "laghu",
+        "row": 1,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "ma",
+        "type": "laghu",
+        "row": 0,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "dhu",
+        "type": "laghu",
+        "row": 1,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "sū",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "da",
+        "type": "laghu",
+        "row": 1,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "naḥ",
+        "type": "guru",
+        "row": 0,
+        "col": 15,
+        "arrow": "↓"
+      }
+    ]
+  },
+  "tapTimes": {
+    "s1": [
+      5.68858315625,
+      6.399206587592531,
+      6.708620408097673,
+      7.438738421923221,
+      7.756815829402507,
+      8.090372688299716,
+      8.8550346634802,
+      9.480463132661265,
+      9.808860381322159,
+      10.500583919450877,
+      10.818876363203167,
+      11.335112415120244,
+      12.179059518143774,
+      12.439478436872603,
+      13.118538634941222,
+      13.476256053015833
+    ],
+    "s2": [
+      15.480058798315518,
+      15.738316200497144,
+      16.50607502711057,
+      17.187610535743232,
+      17.469009673123235,
+      17.82312307380145,
+      18.45709055823665,
+      19.0577659217773,
+      19.57403158270054,
+      19.867355884539418,
+      20.52785125337773,
+      20.907811424958044,
+      21.186696415173348,
+      21.529526928293045,
+      22.239528508412178,
+      22.546357031409265
+    ]
+  },
+  "cheatY": {
+    "s1": [],
+    "s2": []
+  },
+  "padaBounds": [
+    [
+      5.68858315625,
+      9.808860381322159
+    ],
+    [
+      9.808860381322159,
+      14.33327697937712
+    ],
+    [
+      15.480058798315518,
+      19.57403158270054
+    ],
+    [
+      19.57403158270054,
+      23.917292
+    ]
+  ],
+  "cheat": {
+    "s1": "",
+    "s2": ""
+  },
+  "settings": {
+    "guruColor": "#8b0000",
+    "laghuColor": "#2c4a1e",
+    "showDots": true,
+    "showLine": true,
+    "hollow": true,
+    "greyIast": true,
+    "sylMode": "user",
+    "waveScale": "0.5",
+    "ftAuthor": "Напевный санскрит с Ушей Санкой",
+    "ftYear": "2026",
+    "ftUrl": "samskrtam.ru/usha-sanka",
+    "ftSource": " «Строфы из Гиты (ч.1)»",
+    "ftMeter": "ajñātasamavṛtta atha vā ajñātasamavṛtta atha vā ajñātasamavṛtta atha vā ajñātasamavṛtta",
+    "cheatOpen": false,
+    "msgPos": "sidebar",
+    "showDev": false
+  }
+}

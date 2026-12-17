@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "devInput": "3.8 यस्मान्नो-द्विजते लोको लोकान्नो-द्विजते च यः ।\nहर्षा-मर्ष-भयोद्वेगैः मुक्तो यः स च मे प्रियः ॥१२-१५॥\n",
+  "dev1": "३।८ यस्मान्नो-द्विजते लोको लोकान्नो-द्विजते च यः ।",
+  "dev2": "हर्षा-मर्ष-भयोद्वेगैः मुक्तो यः स च मे प्रियः ॥१२-१५॥",
+  "syls": {
+    "s1": [
+      {
+        "syl": "yas",
+        "type": "guru",
+        "row": 1,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "mā",
+        "type": "guru",
+        "row": 0,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "nno",
+        "type": "guru",
+        "row": 0,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "dvi",
+        "type": "laghu",
+        "row": 0,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "ja",
+        "type": "laghu",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "te",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "lo",
+        "type": "guru",
+        "row": 0,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "ko",
+        "type": "guru",
+        "row": 0,
+        "col": 7,
+        "arrow": ""
+      },
+      {
+        "syl": "lo",
+        "type": "guru",
+        "row": 1,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "kā",
+        "type": "guru",
+        "row": 0,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "nno",
+        "type": "guru",
+        "row": 1,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "dvi",
+        "type": "laghu",
+        "row": 2,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "ja",
+        "type": "laghu",
+        "row": 2,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "te",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "ca",
+        "type": "laghu",
+        "row": 1,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "yaḥ",
+        "type": "guru",
+        "row": 1,
+        "col": 15,
+        "arrow": ""
+      }
+    ],
+    "s2": [
+      {
+        "syl": "har",
+        "type": "guru",
+        "row": 1,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "ṣā",
+        "type": "guru",
+        "row": 3,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "mar",
+        "type": "guru",
+        "row": 3,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "ṣa",
+        "type": "laghu",
+        "row": 2,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "bha",
+        "type": "laghu",
+        "row": 2,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "yo",
+        "type": "guru",
+        "row": 2,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "dve",
+        "type": "guru",
+        "row": 2,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "gaiḥ",
+        "type": "guru",
+        "row": 2,
+        "col": 7,
+        "arrow": ""
+      },
+      {
+        "syl": "muk",
+        "type": "guru",
+        "row": 1,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "to",
+        "type": "guru",
+        "row": 0,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "yaḥ",
+        "type": "guru",
+        "row": 0,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "sa",
+        "type": "laghu",
+        "row": 2,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "ca",
+        "type": "laghu",
+        "row": 2,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "me",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "pri",
+        "type": "laghu",
+        "row": 2,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "yaḥ",
+        "type": "guru",
+        "row": 1,
+        "col": 15,
+        "arrow": "↓"
+      }
+    ]
+  },
+  "tapTimes": {
+    "s1": [
+      0.81,
+      1.3179999999999998,
+      1.7580000000000016,
+      2.522000000000003,
+      2.8860000000000015,
+      3.1600000000000024,
+      3.6400000000000032,
+      4.1920000000000055,
+      5.31,
+      5.846000000000003,
+      6.352000000000007,
+      7.152000000000001,
+      7.557999999999999,
+      7.804000000000002,
+      8.286000000000003,
+      8.540000000000003
+    ],
+    "s2": [
+      9.704,
+      10.074000000000003,
+      10.692000000000002,
+      11.106000000000005,
+      11.408000000000005,
+      11.652000000000006,
+      12.094000000000008,
+      12.742000000000006,
+      13.884,
+      14.298000000000004,
+      14.844000000000003,
+      15.276000000000009,
+      15.552000000000007,
+      15.821999999999967,
+      16.281999999999933,
+      16.595999999999943
+    ]
+  },
+  "cheatY": {
+    "s1": [],
+    "s2": []
+  },
+  "padaBounds": [
+    [
+      0.8,
+      5.03
+    ],
+    [
+      5.3,
+      9.42
+    ],
+    [
+      9.65,
+      13.66
+    ],
+    [
+      13.870000000000001,
+      17.67
+    ]
+  ],
+  "cheat": {
+    "s1": "",
+    "s2": ""
+  },
+  "settings": {
+    "guruColor": "#8b0000",
+    "laghuColor": "#2c4a1e",
+    "showDots": true,
+    "showLine": true,
+    "hollow": true,
+    "greyIast": true,
+    "sylMode": "user",
+    "waveScale": "0.5",
+    "ftAuthor": "Напевный санскрит с Ушей Санкой",
+    "ftYear": "2026",
+    "ftUrl": "samskrtam.ru/usha-sanka",
+    "ftSource": "Строфы из Гиты, ч.3",
+    "ftMeter": "anuṣṭubh / śloka (pathyā)",
+    "cheatOpen": false,
+    "msgPos": "sidebar",
+    "showDev": false,
+    "padaDivider": true
+  }
+}

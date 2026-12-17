@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "devInput": "अविनाशि तु तद्विद्धि येन सर्व-मिदं ततम् \nविनाश-मव्य-यस्यास्य न कश्चित्-कर्तु-मर्हति ॥२-१७॥\n",
+  "dev1": "अविनाशि तु तद्विद्धि येन सर्व-मिदं ततम्",
+  "dev2": "विनाश-मव्य-यस्यास्य न कश्चित्-कर्तु-मर्हति ॥२-१७॥",
+  "syls": {
+    "s1": [
+      {
+        "syl": "a",
+        "type": "laghu",
+        "row": 0,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "vi",
+        "type": "laghu",
+        "row": 0,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "nā",
+        "type": "guru",
+        "row": 2,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "śi",
+        "type": "laghu",
+        "row": 1,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "tu",
+        "type": "laghu",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "tad",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "vid",
+        "type": "guru",
+        "row": 2,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "dhi",
+        "type": "laghu",
+        "row": 4,
+        "col": 7,
+        "arrow": "↓"
+      },
+      {
+        "syl": "ye",
+        "type": "guru",
+        "row": 4,
+        "col": 8,
+        "arrow": "↑"
+      },
+      {
+        "syl": "na",
+        "type": "laghu",
+        "row": 2,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "sar",
+        "type": "guru",
+        "row": 1,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "va",
+        "type": "laghu",
+        "row": 0,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "mi",
+        "type": "laghu",
+        "row": 1,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "daṃ",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "ta",
+        "type": "laghu",
+        "row": 0,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "tam",
+        "type": "guru",
+        "row": 1,
+        "col": 15,
+        "arrow": ""
+      }
+    ],
+    "s2": [
+      {
+        "syl": "vi",
+        "type": "laghu",
+        "row": 2,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "nā",
+        "type": "guru",
+        "row": 1,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "śa",
+        "type": "laghu",
+        "row": 2,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "mav",
+        "type": "guru",
+        "row": 1,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "ya",
+        "type": "laghu",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "yas",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "yā",
+        "type": "guru",
+        "row": 2,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "sya",
+        "type": "laghu",
+        "row": 4,
+        "col": 7,
+        "arrow": "↓"
+      },
+      {
+        "syl": "na",
+        "type": "laghu",
+        "row": 2,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "kaś",
+        "type": "guru",
+        "row": 2,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "cit",
+        "type": "guru",
+        "row": 1,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "kar",
+        "type": "guru",
+        "row": 0,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "tu",
+        "type": "laghu",
+        "row": 1,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "mar",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "ha",
+        "type": "laghu",
+        "row": 0,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "ti",
+        "type": "laghu",
+        "row": 1,
+        "col": 15,
+        "arrow": ""
+      }
+    ]
+  },
+  "tapTimes": {
+    "s1": [
+      1.669033951388889,
+      2.034963033613826,
+      2.4008921158387633,
+      3.1127502802886378,
+      3.5186793625135735,
+      3.864608444738511,
+      4.505963971725599,
+      5.09019647680978,
+      6.589139776051113,
+      7.311649317820742,
+      7.607904088705559,
+      8.28041363047519,
+      8.656668401360005,
+      8.952923172244821,
+      9.652876905387537,
+      9.961687484899267
+    ],
+    "s2": [
+      11.336277329317781,
+      11.6527196920934,
+      12.245604417644639,
+      12.652046780420255,
+      13.244931505971493,
+      13.601373868747112,
+      14.20425859429835,
+      14.807143319849589,
+      16.267969,
+      16.569942532275718,
+      17.123889596827144,
+      17.767836661378585,
+      18.18178372592999,
+      18.613757258205727,
+      19.086853583333333,
+      19.58967785503289
+    ]
+  },
+  "cheatY": {
+    "s1": [],
+    "s2": []
+  },
+  "padaBounds": [
+    [
+      1.669033951388889,
+      6.262091178433335
+    ],
+    [
+      6.599139776051112,
+      10.910197026668891
+    ],
+    [
+      11.336277329317781,
+      15.869702690311113
+    ],
+    [
+      16.267969,
+      20.703846049422225
+    ]
+  ],
+  "cheat": {
+    "s1": "",
+    "s2": ""
+  },
+  "settings": {
+    "guruColor": "#8b0000",
+    "laghuColor": "#2c4a1e",
+    "showDots": true,
+    "showLine": true,
+    "hollow": true,
+    "greyIast": true,
+    "sylMode": "user",
+    "waveScale": "0.5",
+    "ftAuthor": "Напевный санскрит с Ушей Санкой",
+    "ftYear": "2026",
+    "ftUrl": "samskrtam.ru/usha-sanka",
+    "ftSource": "«Строфы из Гиты (ч.1)»",
+    "ftMeter": "anuṣṭubh / śloka (pathyā)",
+    "cheatOpen": false,
+    "msgPos": "sidebar",
+    "showDev": false
+  }
+}

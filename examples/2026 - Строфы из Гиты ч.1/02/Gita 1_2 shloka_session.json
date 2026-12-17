@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "devInput": "इदं शरीरं कौन्तेय क्षेत्र-मित्यभि-धीयते \nएतद्यो वेत्ति तं प्राहुः क्षेत्रज्ञ इति तद्विदः ॥१३-१॥\n",
+  "dev1": "इदं शरीरं कौन्तेय क्षेत्र-मित्यभि-धीयते",
+  "dev2": "एतद्यो वेत्ति तं प्राहुः क्षेत्रज्ञ इति तद्विदः ॥१३-१॥",
+  "syls": {
+    "s1": [
+      {
+        "syl": "i",
+        "type": "laghu",
+        "row": 0,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "daṃ",
+        "type": "guru",
+        "row": 0,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "śa",
+        "type": "laghu",
+        "row": 2,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "rī",
+        "type": "guru",
+        "row": 1,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "raṃ",
+        "type": "guru",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "kau",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "nte",
+        "type": "guru",
+        "row": 2,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "ya",
+        "type": "guru",
+        "row": 4,
+        "col": 7,
+        "arrow": ""
+      },
+      {
+        "syl": "kṣe",
+        "type": "guru",
+        "row": 2,
+        "col": 8,
+        "arrow": "↑"
+      },
+      {
+        "syl": "tra",
+        "type": "laghu",
+        "row": 2,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "mit",
+        "type": "guru",
+        "row": 1,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "ya",
+        "type": "laghu",
+        "row": 0,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "bhi",
+        "type": "laghu",
+        "row": 1,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "dhī",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "ya",
+        "type": "laghu",
+        "row": 0,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "te",
+        "type": "guru",
+        "row": 1,
+        "col": 15,
+        "arrow": ""
+      }
+    ],
+    "s2": [
+      {
+        "syl": "e",
+        "type": "guru",
+        "row": 2,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "tad",
+        "type": "guru",
+        "row": 1,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "yo",
+        "type": "guru",
+        "row": 2,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "ve",
+        "type": "guru",
+        "row": 1,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "tti",
+        "type": "laghu",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "taṃ",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "prā",
+        "type": "guru",
+        "row": 2,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "huḥ",
+        "type": "guru",
+        "row": 4,
+        "col": 7,
+        "arrow": ""
+      },
+      {
+        "syl": "kṣe",
+        "type": "guru",
+        "row": 4,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "traj",
+        "type": "guru",
+        "row": 2,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "ña",
+        "type": "laghu",
+        "row": 1,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "i",
+        "type": "laghu",
+        "row": 0,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "ti",
+        "type": "laghu",
+        "row": 1,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "tad",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "vi",
+        "type": "laghu",
+        "row": 1,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "daḥ",
+        "type": "guru",
+        "row": 0,
+        "col": 15,
+        "arrow": "↓"
+      }
+    ]
+  },
+  "tapTimes": {
+    "s1": [
+      6.720357300749999,
+      6.998375913563825,
+      7.559184665021705,
+      7.938793786445605,
+      8.578012029293408,
+      9.267230272141209,
+      9.750546974074721,
+      10.641929797360945,
+      11.974409649244443,
+      12.717530616759259,
+      13.164091100516664,
+      13.80721206803148,
+      14.15377255178889,
+      14.470333035546298,
+      15.183454003061115,
+      15.540014486818523
+    ],
+    "s2": [
+      17.17046614722222,
+      17.801114859074286,
+      18.369809598556056,
+      19.09580093277776,
+      19.677579194629594,
+      20.108468325555535,
+      20.740956250592273,
+      21.452024849259235,
+      22.801105683333333,
+      23.41420590262961,
+      23.987306121925883,
+      24.433856231574044,
+      24.720406341222176,
+      25.006956450870312,
+      25.61005667016659,
+      25.946606779814733
+    ]
+  },
+  "cheatY": {
+    "s1": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      2
+    ],
+    "s2": []
+  },
+  "padaBounds": [
+    [
+      6.720357300749999,
+      11.635527586972222
+    ],
+    [
+      11.974409649244443,
+      16.505135454333335
+    ],
+    [
+      17.17046614722222,
+      22.283803111111112
+    ],
+    [
+      22.801105683333333,
+      27.21170699911111
+    ]
+  ],
+  "cheat": {
+    "s1": "",
+    "s2": ""
+  },
+  "settings": {
+    "guruColor": "#8b0000",
+    "laghuColor": "#2c4a1e",
+    "showDots": true,
+    "showLine": true,
+    "hollow": true,
+    "greyIast": true,
+    "sylMode": "user",
+    "waveScale": "0.5",
+    "ftAuthor": "Напевный санскрит с Ушей Санкой",
+    "ftYear": "2026",
+    "ftUrl": "samskrtam.ru/usha-sanka",
+    "ftSource": " «Строфы из Гиты (ч.1)»",
+    "ftMeter": "ajñātasamavṛtta atha vā ajñātasamavṛtta atha vā ajñātasamavṛtta atha vā ajñātasamavṛtta",
+    "cheatOpen": false,
+    "msgPos": "sidebar",
+    "showDev": false
+  }
+}

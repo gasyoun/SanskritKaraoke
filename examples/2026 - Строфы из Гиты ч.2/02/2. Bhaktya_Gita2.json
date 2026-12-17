@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "devInput": "भक्त्या त्वनन्यया शक्य अहमेवं-विधोऽर्जुन ।\nज्ञातुं द्रष्टुं च तत्त्वेन प्रवेष्टुं च परन्तप ॥",
+  "dev1": "भक्त्या त्वनन्यया शक्य अहमेवं-विधोऽर्जुन ।",
+  "dev2": "ज्ञातुं द्रष्टुं च तत्त्वेन प्रवेष्टुं च परन्तप ॥",
+  "syls": {
+    "s1": [
+      {
+        "syl": "bhak",
+        "type": "guru",
+        "row": 1,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "tyā",
+        "type": "guru",
+        "row": 1,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "tva",
+        "type": "laghu",
+        "row": 1,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "nan",
+        "type": "guru",
+        "row": 1,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "ya",
+        "type": "laghu",
+        "row": 1,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "yā",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": "↓"
+      },
+      {
+        "syl": "śak",
+        "type": "guru",
+        "row": 1,
+        "col": 6,
+        "arrow": "↑"
+      },
+      {
+        "syl": "ya",
+        "type": "guru",
+        "row": 1,
+        "col": 7,
+        "arrow": "↓"
+      },
+      {
+        "syl": "a",
+        "type": "laghu",
+        "row": 4,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "ha",
+        "type": "laghu",
+        "row": 2,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "me",
+        "type": "guru",
+        "row": 4,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "vaṃ",
+        "type": "guru",
+        "row": 2,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "vi",
+        "type": "laghu",
+        "row": 1,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "dho",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "rju",
+        "type": "laghu",
+        "row": 3,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "na",
+        "type": "laghu",
+        "row": 3,
+        "col": 15,
+        "arrow": ""
+      }
+    ],
+    "s2": [
+      {
+        "syl": "jñā",
+        "type": "guru",
+        "row": 1,
+        "col": 0,
+        "arrow": "↓"
+      },
+      {
+        "syl": "tuṃ",
+        "type": "guru",
+        "row": 1,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "draṣ",
+        "type": "guru",
+        "row": 1,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "ṭuṃ",
+        "type": "guru",
+        "row": 1,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "ca",
+        "type": "laghu",
+        "row": 1,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "tat",
+        "type": "guru",
+        "row": 1,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "tve",
+        "type": "guru",
+        "row": 1,
+        "col": 6,
+        "arrow": "↑"
+      },
+      {
+        "syl": "na",
+        "type": "guru",
+        "row": 1,
+        "col": 7,
+        "arrow": "↓"
+      },
+      {
+        "syl": "pra",
+        "type": "laghu",
+        "row": 4,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "ve",
+        "type": "guru",
+        "row": 2,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "ṣṭuṃ",
+        "type": "guru",
+        "row": 4,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "ca",
+        "type": "laghu",
+        "row": 2,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "pa",
+        "type": "laghu",
+        "row": 1,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "ran",
+        "type": "guru",
+        "row": 2,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "ta",
+        "type": "laghu",
+        "row": 3,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "pa",
+        "type": "laghu",
+        "row": 3,
+        "col": 15,
+        "arrow": ""
+      }
+    ]
+  },
+  "tapTimes": {
+    "s1": [
+      1.6488298486100206,
+      2.3339541735674807,
+      3.0939408637885855,
+      3.52085498712776,
+      4.096557120000293,
+      4.4350193629528265,
+      5.0476254787018044,
+      5.729821962160649,
+      7.128412306067799,
+      7.351945002347977,
+      7.695679242854288,
+      8.38129198072798,
+      9.050582614175179,
+      9.355599304646546,
+      9.968419910208755,
+      10.445514600835429
+    ],
+    "s2": [
+      11.833979,
+      12.629584018385339,
+      13.26188364054486,
+      13.990310570633792,
+      14.632060288860053,
+      14.969498045077769,
+      15.504624208326058,
+      16.308431558341482,
+      17.758078918402777,
+      18.070518581429866,
+      18.611720762310483,
+      19.475088293603864,
+      19.82982707218373,
+      20.118433913448996,
+      20.765614154694543,
+      21.096273841267486
+    ]
+  },
+  "cheatY": {
+    "s1": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      1
+    ],
+    "s2": []
+  },
+  "padaBounds": [
+    [
+      1.6488298486100206,
+      6.444700123312242
+    ],
+    [
+      7.128412306067799,
+      11.297261104131687
+    ],
+    [
+      11.833979,
+      17.115604156356685
+    ],
+    [
+      17.758078918402777,
+      22.167958
+    ]
+  ],
+  "cheat": {
+    "s1": "",
+    "s2": ""
+  },
+  "settings": {
+    "guruColor": "#8b0000",
+    "laghuColor": "#2c4a1e",
+    "showDots": true,
+    "showLine": true,
+    "hollow": true,
+    "greyIast": true,
+    "sylMode": "user",
+    "waveScale": "0.5",
+    "ftAuthor": "Напевный санскрит с Ушей Санкой",
+    "ftYear": "2026",
+    "ftUrl": "samskrtam.ru/usha-sanka",
+    "ftSource": "Строфы из Гиты, 2 часть",
+    "ftMeter": "anuṣṭubh / śloka (pathyā)",
+    "cheatOpen": false,
+    "msgPos": "sidebar",
+    "showDev": false
+  }
+}

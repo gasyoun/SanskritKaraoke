@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "devInput": "निर्मान-मोहा जित-सङ्ग-दोषा अध्यात्म-नित्या विनिवृत्त-कामाः ।\nद्वन्द्वैर्-विमुक्ताः सुख-दुःख-संज्ञैर्-गच्छन्त्य-मूढाः पद-मव्ययं तत् ॥१५-५॥\n",
+  "dev1": "निर्मान-मोहा जित-सङ्ग-दोषा अध्यात्म-नित्या विनिवृत्त-कामाः ।",
+  "dev2": "द्वन्द्वैर्-विमुक्ताः सुख-दुःख-संज्ञैर्-गच्छन्त्य-मूढाः पद-मव्ययं तत् ॥१५-५॥",
+  "syls": {
+    "s1": [
+      {
+        "syl": "nir",
+        "type": "guru",
+        "row": 2,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "mā",
+        "type": "guru",
+        "row": 2,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "na",
+        "type": "laghu",
+        "row": 1,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "mo",
+        "type": "guru",
+        "row": 0,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "hā",
+        "type": "guru",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "ji",
+        "type": "laghu",
+        "row": 0,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "ta",
+        "type": "laghu",
+        "row": 0,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "saṅ",
+        "type": "guru",
+        "row": 1,
+        "col": 7,
+        "arrow": ""
+      },
+      {
+        "syl": "ga",
+        "type": "laghu",
+        "row": 0,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "do",
+        "type": "guru",
+        "row": 1,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "ṣā",
+        "type": "guru",
+        "row": 2,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "adh",
+        "type": "guru",
+        "row": 1,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "yā",
+        "type": "guru",
+        "row": 0,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "tma",
+        "type": "laghu",
+        "row": 0,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "nit",
+        "type": "guru",
+        "row": 0,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "yā",
+        "type": "guru",
+        "row": 1,
+        "col": 15,
+        "arrow": ""
+      },
+      {
+        "syl": "vi",
+        "type": "laghu",
+        "row": 1,
+        "col": 16,
+        "arrow": ""
+      },
+      {
+        "syl": "ni",
+        "type": "laghu",
+        "row": 2,
+        "col": 17,
+        "arrow": ""
+      },
+      {
+        "syl": "vṛt",
+        "type": "guru",
+        "row": 2,
+        "col": 18,
+        "arrow": ""
+      },
+      {
+        "syl": "ta",
+        "type": "laghu",
+        "row": 1,
+        "col": 19,
+        "arrow": ""
+      },
+      {
+        "syl": "kā",
+        "type": "guru",
+        "row": 0,
+        "col": 20,
+        "arrow": ""
+      },
+      {
+        "syl": "māḥ",
+        "type": "guru",
+        "row": 1,
+        "col": 21,
+        "arrow": ""
+      }
+    ],
+    "s2": [
+      {
+        "syl": "dvan",
+        "type": "guru",
+        "row": 2,
+        "col": 0,
+        "arrow": ""
+      },
+      {
+        "syl": "dvai",
+        "type": "guru",
+        "row": 2,
+        "col": 1,
+        "arrow": ""
+      },
+      {
+        "syl": "rvi",
+        "type": "laghu",
+        "row": 1,
+        "col": 2,
+        "arrow": ""
+      },
+      {
+        "syl": "muk",
+        "type": "guru",
+        "row": 0,
+        "col": 3,
+        "arrow": ""
+      },
+      {
+        "syl": "tāḥ",
+        "type": "guru",
+        "row": 0,
+        "col": 4,
+        "arrow": ""
+      },
+      {
+        "syl": "su",
+        "type": "laghu",
+        "row": 0,
+        "col": 5,
+        "arrow": ""
+      },
+      {
+        "syl": "kha",
+        "type": "laghu",
+        "row": 1,
+        "col": 6,
+        "arrow": ""
+      },
+      {
+        "syl": "duḥ",
+        "type": "guru",
+        "row": 0,
+        "col": 7,
+        "arrow": ""
+      },
+      {
+        "syl": "kha",
+        "type": "laghu",
+        "row": 0,
+        "col": 8,
+        "arrow": ""
+      },
+      {
+        "syl": "saṃ",
+        "type": "guru",
+        "row": 1,
+        "col": 9,
+        "arrow": ""
+      },
+      {
+        "syl": "jñai",
+        "type": "guru",
+        "row": 2,
+        "col": 10,
+        "arrow": ""
+      },
+      {
+        "syl": "rgac",
+        "type": "guru",
+        "row": 1,
+        "col": 11,
+        "arrow": ""
+      },
+      {
+        "syl": "chan",
+        "type": "guru",
+        "row": 0,
+        "col": 12,
+        "arrow": ""
+      },
+      {
+        "syl": "tya",
+        "type": "laghu",
+        "row": 0,
+        "col": 13,
+        "arrow": ""
+      },
+      {
+        "syl": "mū",
+        "type": "guru",
+        "row": 0,
+        "col": 14,
+        "arrow": ""
+      },
+      {
+        "syl": "ḍhāḥ",
+        "type": "guru",
+        "row": 1,
+        "col": 15,
+        "arrow": ""
+      },
+      {
+        "syl": "pa",
+        "type": "laghu",
+        "row": 0,
+        "col": 16,
+        "arrow": ""
+      },
+      {
+        "syl": "da",
+        "type": "laghu",
+        "row": 2,
+        "col": 17,
+        "arrow": ""
+      },
+      {
+        "syl": "mav",
+        "type": "guru",
+        "row": 2,
+        "col": 18,
+        "arrow": ""
+      },
+      {
+        "syl": "ya",
+        "type": "laghu",
+        "row": 1,
+        "col": 19,
+        "arrow": ""
+      },
+      {
+        "syl": "yaṃ",
+        "type": "guru",
+        "row": 0,
+        "col": 20,
+        "arrow": ""
+      },
+      {
+        "syl": "tat",
+        "type": "guru",
+        "row": 1,
+        "col": 21,
+        "arrow": ""
+      }
+    ]
+  },
+  "cheat": {
+    "s1": "",
+    "s2": ""
+  },
+  "settings": {
+    "guruColor": "#8b0000",
+    "laghuColor": "#2c4a1e",
+    "showDots": true,
+    "showLine": true,
+    "hollow": true,
+    "greyIast": true,
+    "sylMode": "user",
+    "waveScale": "0.5",
+    "ftAuthor": "Напевный санскрит с Ушей Санкой",
+    "ftYear": "2026",
+    "ftUrl": "samskrtam.ru/usha-sanka",
+    "ftSource": " «Строфы из Гиты (ч.1)»",
+    "ftMeter": "indravajrā",
+    "cheatOpen": false,
+    "msgPos": "sidebar",
+    "showDev": false
+  }
+}
