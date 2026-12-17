@@ -9,6 +9,7 @@ import { computeSharedColWidths as _coreSharedColWidths, colX as _coreColX,
 import { buildWaveSvgString as _coreBuildWaveSvgString, wrapSvgInDiv,
        } from '../core/svg.js';
 import { composePngFrame } from '../core/compose.js';
+import { browserAacConfig } from '../core/browser-aac.mjs';
 import { currentSylIndex as _coreCurrentSylIndex, drawHighlight, drawStoryFrame,
          updateCamera,
        } from '../core/karaoke-frame.js';
@@ -1515,6 +1516,7 @@ async function downloadKaraokeMp4() {
     const duration = audioBuffer.duration;
     const sampleRate = audioBuffer.sampleRate;
     const numChannels = audioBuffer.numberOfChannels;
+    const aacConfig = await browserAacConfig(sampleRate, numChannels);
     const totalFrames = Math.ceil(duration * FPS);
 
     // Render base PNG canvas
@@ -1611,7 +1613,7 @@ async function downloadKaraokeMp4() {
       output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
       error: e => { throw new Error('AudioEncoder: ' + e.message); },
     });
-    audioEncoder.configure({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: numChannels, bitrate: 128_000 });
+    audioEncoder.configure(aacConfig);
     const CHUNK = 4096;
     const totalSamples = audioBuffer.length;
     const channelData = Array.from({ length: numChannels }, (_, c) => audioBuffer.getChannelData(c));
@@ -1677,6 +1679,7 @@ async function downloadTelegramStoryMp4() {
     await audioCtx.close();
     const sampleRate = audioBuffer.sampleRate;
     const numChannels = audioBuffer.numberOfChannels;
+    const aacConfig = await browserAacConfig(sampleRate, numChannels);
     const duration = audioBuffer.duration;
     const totalFrames = Math.ceil(duration * FPS);
 
@@ -1771,7 +1774,7 @@ async function downloadTelegramStoryMp4() {
       output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
       error: e => { throw new Error('AudioEncoder: ' + e.message); },
     });
-    audioEncoder.configure({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: numChannels, bitrate: 128_000 });
+    audioEncoder.configure(aacConfig);
     const CHUNK = 4096;
     const totalSamples = audioBuffer.length;
     const channelData = Array.from({ length: numChannels }, (_, c) => audioBuffer.getChannelData(c));
@@ -1830,6 +1833,7 @@ async function downloadMp4Muxer() {
     const duration = audioBuffer.duration;
     const sampleRate = audioBuffer.sampleRate;
     const numChannels = audioBuffer.numberOfChannels;
+    const aacConfig = await browserAacConfig(sampleRate, numChannels);
 
     showMsg('Кодирование видео...', 'info');
 
@@ -1870,7 +1874,7 @@ async function downloadMp4Muxer() {
       output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
       error: e => { throw new Error('AudioEncoder: ' + e.message); },
     });
-    audioEncoder.configure({ codec: 'mp4a.40.2', sampleRate, numberOfChannels: numChannels, bitrate: 128_000 });
+    audioEncoder.configure(aacConfig);
 
     const CHUNK = 4096;
     const totalSamples = audioBuffer.length;

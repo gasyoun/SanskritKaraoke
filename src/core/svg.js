@@ -27,7 +27,7 @@ import { getRowY, getSvgH, colX, totalSvgW, buildWavePath, measureText, COL_STEP
  * @returns {string} Raw SVG string (no surrounding wrapper div).
  */
 export function buildWaveSvgString(key, syls, colWidths, opts = {}) {
-  if (!syls.length) return '<svg width="620" viewBox="0 0 620 100"></svg>';
+  if (!syls.length) return '<svg width="620" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 100"></svg>';
 
   const scale     = opts.scale     ?? 0.5;
   const smooth    = opts.smooth    ?? 'bezier';
@@ -158,7 +158,7 @@ export function buildWaveSvgString(key, syls, colWidths, opts = {}) {
     </pattern>
   </defs>`;
 
-  return `<svg id="svg-${key}" width="${W}" viewBox="0 0 ${W} ${svgH}" style="display:block;overflow:visible;touch-action:none">
+  return `<svg id="svg-${key}" xmlns="http://www.w3.org/2000/svg" width="${W}" viewBox="0 0 ${W} ${svgH}" style="display:block;overflow:visible;touch-action:none">
   ${defs}
   ${guides}
   ${wavePath}
