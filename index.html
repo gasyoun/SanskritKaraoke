@@ -132,7 +132,7 @@ window.addEventListener('DOMContentLoaded', () => {
     <div style="display:flex;align-items:center;gap:6px;margin-top:6px">
       <span style="font-size:.68rem;font-family:'JetBrains Mono',monospace;color:var(--ink2);white-space:nowrap" data-i18n="tapRateLabel">Скорость:</span>
       <select id="tap-rate" style="font-size:.72rem;font-family:'JetBrains Mono',monospace;border:1px solid var(--border);border-radius:3px;padding:2px 6px;background:var(--card);color:var(--ink);cursor:pointer;flex:1;min-width:0"
-              onchange="TAP.playRate=parseFloat(this.value)">
+              onchange="setTapRate(this.value)">
         <option value="0.5">0.5×</option>
         <option value="0.75" selected>0.75×</option>
         <option value="1.0">1.0×</option>
@@ -215,6 +215,7 @@ window.addEventListener('DOMContentLoaded', () => {
         <input type="file" accept=".json" style="display:none" onchange="loadSession(this)">
       </label>
     </div>
+    <button type="button" class="btn btn-s" onclick="confirmTimingReview()" style="width:100%">Подтвердить проверку тайминга на слух</button>
     <div class="sec" style="margin-bottom:4px;margin-top:8px" data-i18n="driveLabel">Google Drive</div>
     <div style="display:flex;gap:6px">
       <button class="btn btn-s" style="flex:1" onclick="gdriveSave()" title="Сохранить сессию на Google Drive" data-i18n="saveSessionBtn">
