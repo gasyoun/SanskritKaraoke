@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://verse-input.test'
 ALLOWED = {'index.html', 'src/style.css', 'src/scripts/app.js', 'src/scripts/strings.js'}
-ALLOWED.update('src/core/' + f.name for f in (ROOT / 'src/core').glob('*.js'))
+ALLOWED.update('src/core/' + f.name for f in (ROOT / 'src/core').iterdir() if f.suffix in {'.js', '.mjs'})
 
 
 def serve(route):

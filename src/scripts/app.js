@@ -17,6 +17,8 @@ import { detectOnsetsFromPcm, snapToNearest as _snapToNearest,
          padaUnitDuration, detectPadaBoundsFromPcm,
          corpusScaleTiming as _coreCorpusScaleTiming,
        } from '../core/timing.js';
+import {timingRecord, timingStatus, timingShape, snapshotMatches, reviewedRecord, usableScores, exportTimingMeta}
+  from '../core/timing-readiness.mjs';
 
 // ═══════════════════════════════════════════════
 // DEVELOPER FLAGS
@@ -87,12 +89,54 @@ const TAP = {
   active:    false,   // tapping mode on
   times:     {},      // { 's1': [t0,t1,...], 's2': [t0,t1,...] }
   confidence: { s1: [], s2: [] },
+  evidence: null,
   cursor:    { s1: 0, s2: 0 },  // next syllable index per key
   playRate:  0.75,    // playback speed during tapping
   audioCtx:  null,
   cheatY:    { s1: [], s2: [] },  // per-syllable Y offset in cheatsheet (row index 0-4)
 };
 let karaokeRaf = null;  // requestAnimationFrame handle for playback highlight
+
+// Keep evidence attached to the exact syllables and marks, not just an editor flag.
+function clearTimingEvidence() {
+  TAP.evidence = null;
+  TAP.confidence = {s1: [], s2: []};
+}
+function captureTimingEvidence(mode) {
+  TAP.evidence = timingRecord(mode, DATA, TAP.times, TAP.confidence);
+  return TAP.evidence;
+}
+function currentAudioDuration() {
+  return document.getElementById('audio-preview')?.duration;
+}
+function allowTimedExport() {
+  const status = TAP.active ? 'recording' : timingStatus(DATA, TAP.times, TAP.evidence, currentAudioDuration());
+  if (status === 'ready') return true;
+  const reasons = {
+    confidence: 'Авторазбивка содержит сомнительные или пропущенные оценки.',
+    unchecked: 'Для этих меток и слогов нет проверки.',
+    length: 'Число меток не совпадает с числом слогов.',
+    labels: 'У слога нет текста.',
+    empty: 'Метки ещё не проставлены.',
+    bounds: 'Есть метка вне записи или без времени.',
+    order: 'Начала слогов должны идти строго по порядку.',
+    recording: 'Тэппинг ещё не завершён.'
+  };
+  showMsg(reasons[status] + ' Черновик можно сохранить. Перед экспортом проверьте тайминг на слух.', 'err');
+  return false;
+}
+function confirmTimingReview() {
+  const audio = document.getElementById('audio-preview'), dur = currentAudioDuration();
+  if (TAP.active || !audio?.src || !Number.isFinite(dur) || dur <= 0) {
+    showMsg('Сначала загрузите запись, дождитесь её готовности и завершите тэппинг.', 'err'); return;
+  }
+  if (timingShape(DATA, TAP.times, dur)) { allowTimedExport(); return; }
+  if (!confirm('Вы прослушали эту запись и проверили совпадение всех начал слогов с текущими метками?')) return;
+  TAP.evidence = reviewedRecord(DATA, TAP.times, TAP.evidence);
+  TAP.confidence = TAP.evidence.confidence;
+  showMsg('Проверка на слух записана для этих слогов и меток. Сохраните сессию.', 'ok');
+}
+
 
 // Null-safe кнопка enable/disable (student.html headless-мост не содержит этих кнопок)
 function setBtnDisabled(id, dis) {
@@ -114,7 +158,7 @@ function readAudioFile(file, resetState = true) {
   if (resetState) {
     _padaBounds = null;
     TAP.times = { s1: [], s2: [] };
-    TAP.confidence = { s1: [], s2: [] };
+    clearTimingEvidence();
     TAP.cheatY = { s1: [], s2: [] };
     _teUpdatePadasInfo();
     // Скрыть кнопки перехода в режим тайминга
@@ -1450,7 +1494,7 @@ async function downloadKaraokeMp4() {
   if (!_audioEl || !_audioEl.src || _audioEl.style.display === 'none') { showMsg('Сначала загрузите аудио', 'err'); return; }
   if (!audioFile) { showMsg('Сначала загрузите аудио', 'err'); return; }
   if (!DATA.s1.length) { showMsg('Сначала постройте диаграмму', 'err'); return; }
-  if (!TAP.times.s1 || !TAP.times.s1.length) { showMsg('Сначала выполните тэппинг или авторазбивку', 'err'); return; }
+  if (!allowTimedExport()) return;
   if (typeof Mp4Muxer === 'undefined') { showMsg('Ошибка: mp4-muxer не загружен', 'err'); return; }
   if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
     if (!confirm(t('mobileExportWarning'))) return;
@@ -1611,7 +1655,7 @@ async function downloadTelegramStoryMp4() {
   if (!_audioEl || !_audioEl.src || _audioEl.style.display === 'none') { showMsg('Сначала загрузите аудио', 'err'); return; }
   if (!audioFile) { showMsg('Сначала загрузите аудио', 'err'); return; }
   if (!DATA.s1.length) { showMsg('Сначала постройте диаграмму', 'err'); return; }
-  if (!TAP.times.s1 || !TAP.times.s1.length) { showMsg('Сначала выполните тайминг', 'err'); return; }
+  if (!allowTimedExport()) return;
   if (typeof Mp4Muxer === 'undefined') { showMsg('Ошибка: mp4-muxer не загружен', 'err'); return; }
 
   const fmtSel  = document.getElementById('story-format-sel');
@@ -2258,6 +2302,7 @@ function _buildSessionState() {
       s2: DATA.s2.map(s => ({ syl: s.syl, type: s.type, row: s.row, col: s.col, arrow: s.arrow||'' })),
     },
     tapTimes: { s1: TAP.times.s1 || [], s2: TAP.times.s2 || [] },
+    timingEvidence: TAP.evidence,
     cheatY:   { s1: TAP.cheatY.s1 || [], s2: TAP.cheatY.s2 || [] },
     padaBounds: _padaBounds ? _padaBounds.map(b => [b[0], b[1]]) : null,
     // Cheatsheets per key (from DOM after render)
@@ -2288,6 +2333,8 @@ function saveSession() {
 function _applySession(state) {
   // Сброс предыдущего состояния тайминга перед применением новой сессии
   TAP.times  = { s1: [], s2: [] };
+  TAP.active = false;
+  clearTimingEvidence();
   TAP.cheatY = { s1: [], s2: [] };
   _padaBounds = null;
 
@@ -2389,6 +2436,13 @@ function _applySession(state) {
       if (state.tapTimes) {
         TAP.times.s1 = state.tapTimes.s1 || [];
         TAP.times.s2 = state.tapTimes.s2 || [];
+        const ev = state.timingEvidence;
+        if (ev?.version === 1) {
+          TAP.evidence = ev; // Restore as-is; never recertify against a changed draft.
+          if (snapshotMatches(ev, DATA, TAP.times)) {
+            for (const k of ['s1','s2']) TAP.confidence[k] = Array.isArray(ev.confidence?.[k]) ? [...ev.confidence[k]] : [];
+          }
+        }
         const hasTimings = (TAP.times.s1.length || TAP.times.s2.length);
         const playBtn = document.getElementById('btn-karaoke-play');
         if (playBtn && hasTimings) playBtn.disabled = false;
@@ -3401,6 +3455,7 @@ function startTapping() {
   if (!preview || !preview.src || preview.style.display === 'none') { showMsg('Сначала загрузите аудио', 'err'); return; }
 
   // Reset cursors
+  clearTimingEvidence();
   TAP.cursor = { s1: 0, s2: 0 };
   if (!TAP.times.s1) TAP.times.s1 = [];
   if (!TAP.times.s2) TAP.times.s2 = [];
@@ -3427,6 +3482,7 @@ function startTapping() {
 
 function resetTapping() {
   TAP.active = false;
+  clearTimingEvidence();
   TAP.times = { s1: [], s2: [] };
   TAP.cursor = { s1: 0, s2: 0 };
   const preview = document.getElementById('audio-preview');
@@ -3492,6 +3548,8 @@ document.addEventListener('keydown', e => {
   // Check if done
   if (TAP.cursor.s1 >= n1 && TAP.cursor.s2 >= n2) {
     TAP.active = false;
+    clearTimingEvidence();
+    captureTimingEvidence('tapped');
     preview.pause();
     preview.playbackRate = 1.0;
     setBtnDisabled('btn-karaoke-play', false);
@@ -3804,6 +3862,7 @@ function calcAutoTiming() {
 
   const onlyUnmarked = document.getElementById('opt-only-unmarked')?.checked || false;
 
+  let wroteTiming = false;
   if (!onlyUnmarked) {
     TAP.times.s1 = new Array(DATA.s1.length).fill(0);
     TAP.times.s2 = new Array(DATA.s2.length).fill(0);
@@ -3831,7 +3890,9 @@ function calcAutoTiming() {
     // a trailing laghu as a guru.
     const times = distributePada(syls, t0, t1, { lastLaghuAsGuru });
     times.forEach((t, i) => { TAP.times[key][from + i] = t; });
+    wroteTiming = true;
   });
+  if (wroteTiming) { clearTimingEvidence(); captureTimingEvidence('linear'); }
 
   refreshWaveform();
 
@@ -4332,16 +4393,22 @@ async function teAutoTimingAndSwitch() {
   if (!DATA.s1.length && !DATA.s2.length) { showMsg('Сначала постройте диаграмму', 'err'); return; }
   if (!audioFile) { showMsg('Сначала загрузите аудиофайл', 'err'); return; }
 
-  // Step 1: linear distribution as base (existing logic, unchanged)
+  if (!_padaBounds) { showMsg('Сначала найдите границы пад', 'err'); return; }
+  // Keep the draft non-exportable while asynchronous detection is in flight.
   calcAutoTiming();
+  clearTimingEvidence();
+  const ticket = captureTimingEvidence('linear'), inputAudio = audioFile;
+  const current = () => audioFile === inputAudio && TAP.evidence === ticket && snapshotMatches(ticket, DATA, TAP.times);
 
   // Step 2: decode audio
   showMsg('Анализ волны…', 'info');
   let audioBuffer;
   try {
     const actx = new AudioContext();
-    audioBuffer = await actx.decodeAudioData(await audioFile.arrayBuffer());
+    try { audioBuffer = await actx.decodeAudioData(await inputAudio.arrayBuffer()); }
+    finally { await actx.close().catch(() => {}); }
   } catch(e) {
+    if (!current()) return;
     showMsg('Не удалось декодировать аудио, используется линейный тайминг', 'info');
     openTimingEditorInMode('timing');
     return;
@@ -4353,23 +4420,22 @@ async function teAutoTimingAndSwitch() {
     meter.toLowerCase().replace(/\s+/g, '_'),
     DATA.s1.length, DATA.s2.length, audioBuffer.duration
   );
-  if (scaled) {
-    TAP.times.s1 = scaled.s1;
-    TAP.times.s2 = scaled.s2;
-  }
+  if (!current()) return;
+  const aligned = {s1: [...(scaled?.s1 || ticket.times.s1)], s2: [...(scaled?.s2 || ticket.times.s2)]};
 
   // Step 4: onset detection
   const { onsets, peaks } = await detectOnsets(audioBuffer);
+  const rules = await loadPhonemeRules();
+  if (!current()) return;
   _lastOnsets = onsets;
   _lastPeaks  = peaks;
-  const rules = await loadPhonemeRules();
   const SNAP_WINDOW = 0.15;   // look ±150 ms around estimate
 
   TAP.confidence = { s1: [], s2: [] };
 
   for (const key of ['s1', 's2']) {
     const syls  = DATA[key] || [];
-    const times = TAP.times[key] || [];
+    const times = aligned[key];
     const conf  = [];
 
     syls.forEach((syl, i) => {
@@ -4381,7 +4447,7 @@ async function teAutoTimingAndSwitch() {
       const offsetS = (rule.offset_ms || 0) / 1000;
 
       if (snapped !== null) {
-        TAP.times[key][i] = snapped + offsetS;
+        times[i] = snapped + offsetS;
         conf.push(_snapConfidence(dist, SNAP_WINDOW));
       } else {
         conf.push(0.2);  // no candidate found → flag as uncertain
@@ -4390,6 +4456,8 @@ async function teAutoTimingAndSwitch() {
 
     TAP.confidence[key] = conf;
   }
+  TAP.times = aligned;
+  captureTimingEvidence('auto');
 
   refreshWaveform();
   openTimingEditorInMode('timing');
@@ -4398,14 +4466,17 @@ async function teAutoTimingAndSwitch() {
     n + (TAP.confidence[k] || []).filter(c => c < 0.5).length, 0);
 
   if (uncertain > 0) {
-    showMsg(`Авто-тайминг готов. ${uncertain} слогов требуют проверки (оранжевые). Tab — следующий.`, 'info');
+    showMsg(`Авторазбивка сохранена как черновик. ${uncertain} слогов требуют проверки (оранжевые). Tab — следующий.`, 'info');
+  } else if (timingStatus(DATA, TAP.times, TAP.evidence, audioBuffer.duration) !== 'ready') {
+    showMsg('Авторазбивка осталась черновиком. Проверьте число, порядок и границы меток.', 'info');
   } else {
-    showMsg('Авто-тайминг готов!', 'ok');
+    showMsg('Метки прошли проверку редактора; доступен экспорт.', 'ok');
   }
 }
 
 // Сброс тайминга
 function teResetTiming() {
+  clearTimingEvidence();
   TAP.times = { s1: [], s2: [] };
   TAP.cheatY = { s1: [], s2: [] };
   _padaBounds = null;
@@ -4426,6 +4497,7 @@ function teStartTapping() {
   if (!DATA.s1.length && !DATA.s2.length) { showMsg('Сначала постройте диаграмму', 'err'); return; }
   const preview = document.getElementById('audio-preview');
   if (!preview || !preview.src || preview.style.display === 'none') { showMsg('Сначала загрузите аудио', 'err'); return; }
+  clearTimingEvidence();
   TAP.cursor = { s1: 0, s2: 0 };
   if (!TAP.times.s1) TAP.times.s1 = [];
   if (!TAP.times.s2) TAP.times.s2 = [];
@@ -7029,6 +7101,8 @@ document.addEventListener('keydown', function(e) {
 
 // ── Library Export ──────────────────────────────────────────────────────────
 window.exportToLibrary = function() {
+  // Untimed cards are still valid drafts; do not export unverified embedded marks.
+  if (['s1','s2'].some(k => TAP.times[k] != null && (!Array.isArray(TAP.times[k]) || TAP.times[k].length)) && !allowTimedExport()) return;
   const id = document.getElementById('lib-id').value.trim() || 'verse_0_0';
   const titleRu = document.getElementById('lib-title-ru').value.trim() || 'Без названия';
   const titleEn = document.getElementById('lib-title-en').value.trim() || 'Untitled';
@@ -7046,6 +7120,7 @@ window.exportToLibrary = function() {
     DATA: DATA,
     TAP: { 
       times: TAP.times,
+      timingEvidence: TAP.evidence,
       cheatY: TAP.cheatY
     },
     _padaBounds: window._padaBounds || null,
@@ -7096,13 +7171,13 @@ window.downloadTimingJson = function() {
   const id = document.getElementById('lib-id')?.value?.trim();
   if (!id) { showMsg('Укажи ID шлоки в секции Library Export', 'err'); return; }
 
+  if (!allowTimedExport()) return;
   const patch = {
     timing: {
       s1: TAP.times.s1 || [],
       s2: TAP.times.s2 || [],
-      confidence: TAP.confidence || { s1: [], s2: [] },
-      auto_generated: true,
-      generator: 'browser-v1'
+      confidence: usableScores(TAP.evidence),
+      ...exportTimingMeta(TAP.evidence)
     }
   };
 
@@ -7116,6 +7191,13 @@ window.downloadTimingJson = function() {
 
 // ── Global handler exposure (required when app.js runs as ES module) ─────────
 // onclick= and SVG inline event handlers need these on window.
+// Tap/review controls are inline handlers in index.html; keep TAP module-private.
+window.startTapping            = startTapping;
+window.resetTapping            = resetTapping;
+window.karaokePlay             = karaokePlay;
+window.karaokeStop             = karaokeStop;
+window.setTapRate              = value => { const rate = Number(value); if ([0.5, 0.75, 1].includes(rate)) TAP.playRate = rate; };
+window.confirmTimingReview     = confirmTimingReview;
 window.runPipeline             = runPipeline;
 window._applySession           = _applySession; // student.html session loader + waitForApp gate
 window.rebuildAll              = rebuildAll;
