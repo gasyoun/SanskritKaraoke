@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sanskrit-karaoke-v1.5.12-profile-html-network-first';
+const CACHE_NAME = 'sanskrit-karaoke-v1.5.13-timing-evidence';
 const ASSETS = [
   'catalogue.html',
   'student.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   'index.html',
   'src/style.css',
   'src/scripts/app.js',
+  'src/core/timing-readiness.mjs',
   'src/scripts/srs.js',
   'src/scripts/quizzes.js',
   'src/scripts/strings.js',
