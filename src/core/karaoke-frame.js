@@ -36,9 +36,13 @@ export function laghuDuration(syls, times) {
 /**
  * Is key still active at time t (i.e. before the last syllable ends)?
  */
-export function isKeyActive(key, t, timing, syllables, padaBounds) {
+export function isKeyActive(key, t, timing, syllables, padaBounds, fallbackDisplayEnds) {
   const times = timing[key] || [];
   if (!times.length) return false;
+  // Browser timed exports may supply an exclusive display fallback. Leave the
+  // existing path for explicit padas and callers that did not request it.
+  const fallbackEnd = fallbackDisplayEnds?.[key];
+  if (fallbackEnd !== undefined) return t >= times[0] && t < fallbackEnd;
   const syls = syllables[key] || [];
   let lastSylEnd;
   if (padaBounds) {
@@ -79,11 +83,12 @@ export function drawHighlight(ctx, pos) {
  * @param {number} t          — current time in seconds
  * @param {Object} bounds     — {minX, maxX, minY, maxY} camera clamp bounds
  * @param {number} lerp       — smoothing factor per frame (default 0.10)
+ * @param {Object} [fallbackDisplayEnds] — exclusive fallback by half for browser video
  */
-export function updateCamera(cam, sylPositions, timing, syllables, padaBounds, t, bounds, lerp = 0.10) {
+export function updateCamera(cam, sylPositions, timing, syllables, padaBounds, t, bounds, lerp = 0.10, fallbackDisplayEnds) {
   let camX = cam.camX, camY = cam.camY;
   for (const key of ['s1', 's2']) {
-    if (!isKeyActive(key, t, timing, syllables, padaBounds)) continue;
+    if (!isKeyActive(key, t, timing, syllables, padaBounds, fallbackDisplayEnds)) continue;
     const idx = currentSylIndex(timing[key] || [], t);
     if (idx < 0) continue;
     const syl = (syllables[key] || [])[idx];
@@ -116,9 +121,10 @@ export function updateCamera(cam, sylPositions, timing, syllables, padaBounds, t
  * @param {Object} syllables — {s1:[{col,...}], s2:[...]}
  * @param {Array}  padaBounds
  * @param {number} t
+ * @param {Object} [fallbackDisplayEnds] — exclusive fallback by half for browser video
  */
 export function drawStoryFrame(wdc, baseCanvas, cam, srcW, srcH, storyW, storyH,
-                                sylPositions, timing, syllables, padaBounds, t) {
+                                sylPositions, timing, syllables, padaBounds, t, fallbackDisplayEnds) {
   const BW = baseCanvas.width, BH = baseCanvas.height;
   const sx = Math.max(0, Math.min(BW - srcW, cam.camX - srcW / 2));
   const sy = Math.max(0, Math.min(BH - srcH, cam.camY - srcH / 2));
@@ -129,7 +135,7 @@ export function drawStoryFrame(wdc, baseCanvas, cam, srcW, srcH, storyW, storyH,
   // Karaoke highlight rings, transformed to story coords
   const scaleX = storyW / srcW, scaleY = storyH / srcH;
   for (const key of ['s1', 's2']) {
-    if (!isKeyActive(key, t, timing, syllables, padaBounds)) continue;
+    if (!isKeyActive(key, t, timing, syllables, padaBounds, fallbackDisplayEnds)) continue;
     const idx = currentSylIndex(timing[key] || [], t);
     if (idx < 0) continue;
     const syl = (syllables[key] || [])[idx];

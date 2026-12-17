@@ -10,6 +10,7 @@ import { buildWaveSvgString as _coreBuildWaveSvgString, wrapSvgInDiv,
        } from '../core/svg.js';
 import { composePngFrame } from '../core/compose.js';
 import { browserAacConfig } from '../core/browser-aac.mjs';
+import { exportFallbackDisplayEnds } from '../core/export-display-timeline.mjs';
 import { currentSylIndex as _coreCurrentSylIndex, drawHighlight, drawStoryFrame,
          updateCamera,
        } from '../core/karaoke-frame.js';
@@ -1672,6 +1673,10 @@ async function downloadKaraokeMp4() {
 
   try {
     const FPS = 30;
+    // Keep this render on the accepted taps; this does not update timing evidence.
+    const timing = { s1: [...TAP.times.s1], s2: [...TAP.times.s2] };
+    const padaBounds = Array.isArray(_padaBounds)
+      ? _padaBounds.map(p => Array.isArray(p) ? [...p] : p) : _padaBounds;
     const frameDurUs = Math.round(1_000_000 / FPS);
 
     // Decode audio
@@ -1680,6 +1685,10 @@ async function downloadKaraokeMp4() {
     const audioBuffer = await audioCtx.decodeAudioData(await audioFile.arrayBuffer());
     await audioCtx.close();
     const duration = audioBuffer.duration;
+    const fallbackDisplayEnds = exportFallbackDisplayEnds(timing, padaBounds, duration, FPS);
+    if (!fallbackDisplayEnds) {
+      throw new Error('Метки не подходят к декодированному аудио. Проверьте их порядок и длительность записи.');
+    }
     const sampleRate = audioBuffer.sampleRate;
     const numChannels = audioBuffer.numberOfChannels;
     const aacConfig = await browserAacConfig(sampleRate, numChannels);
@@ -1725,34 +1734,15 @@ async function downloadKaraokeMp4() {
       wdc.clearRect(0, 0, W, H);
       wdc.drawImage(baseCanvas, 0, 0);
 
-      // Compute laghu duration per key for grace period
-      function getVideoLaghuDur(key) {
-        const times = TAP.times[key] || [];
-        const syls  = DATA[key] || [];
-        if (times.length < 2) return 0.3;
-        const halfIdx = Math.floor(times.length / 2);
-        const span = times[times.length - 1] - times[halfIdx];
-        const units = syls.slice(halfIdx).reduce((a, s) => a + (s.type === 'guru' ? 2 : 1), 0);
-        return units > 0 ? span / units : 0.3;
-      }
-
       ['s1', 's2'].forEach(key => {
-        const times = TAP.times[key] || [];
-        const syls  = DATA[key] || [];
+        const times = timing[key];
         if (!times.length) return;
-        // Check if past last syllable
-        // Конец последнего слога — из _padaBounds конец последней пады строфы
-        let lastSylEnd;
-        if (_padaBounds) {
-          const lastPada = key === 's1' ? _padaBounds[1] : _padaBounds[3];
-          lastSylEnd = lastPada ? lastPada[1] : (times[times.length-1] + getVideoLaghuDur(key) * 2);
-        } else {
-          const lastSylUnits = syls[syls.length - 1]?.type === 'guru' ? 2 : 1;
-          lastSylEnd = times[times.length-1] + getVideoLaghuDur(key) * lastSylUnits;
-        }
-        if (t > lastSylEnd) return; // don't highlight
+        const fallbackEnd = fallbackDisplayEnds[key];
+        const padaEnd = padaBounds?.[key === 's1' ? 1 : 3]?.[1];
+        // Authored endings keep their existing inclusive boundary.
+        if (fallbackEnd !== undefined ? t >= fallbackEnd : t > padaEnd) return;
 
-        const idx = _currentSylIndex(key, t);
+        const idx = _coreCurrentSylIndex(times, t);
         if (idx < 0) return;
         const s = DATA[key][idx];
         if (!s) return;
@@ -1837,6 +1827,10 @@ async function downloadTelegramStoryMp4() {
 
   try {
     const FPS = 24;
+    // Keep this render on the accepted taps; this does not update timing evidence.
+    const timing = { s1: [...TAP.times.s1], s2: [...TAP.times.s2] };
+    const padaBounds = Array.isArray(_padaBounds)
+      ? _padaBounds.map(p => Array.isArray(p) ? [...p] : p) : _padaBounds;
     const frameDurUs = Math.round(1_000_000 / FPS);
 
     showMsg('Декодирование аудио...', 'info');
@@ -1847,6 +1841,10 @@ async function downloadTelegramStoryMp4() {
     const numChannels = audioBuffer.numberOfChannels;
     const aacConfig = await browserAacConfig(sampleRate, numChannels);
     const duration = audioBuffer.duration;
+    const fallbackDisplayEnds = exportFallbackDisplayEnds(timing, padaBounds, duration, FPS);
+    if (!fallbackDisplayEnds) {
+      throw new Error('Метки не подходят к декодированному аудио. Проверьте их порядок и длительность записи.');
+    }
     const totalFrames = Math.ceil(duration * FPS);
 
     showMsg('Рендеринг базового кадра...', 'info');
@@ -1918,9 +1916,9 @@ async function downloadTelegramStoryMp4() {
     showMsg('Кодирование видео...', 'info');
     for (let fi = 0; fi < totalFrames; fi++) {
       const t = fi / FPS;
-      cam = updateCamera(cam, _sylPos, TAP.times, DATA, _padaBounds, t, camBounds, LERP);
+      cam = updateCamera(cam, _sylPos, timing, DATA, padaBounds, t, camBounds, LERP, fallbackDisplayEnds);
       drawStoryFrame(wdc, baseCanvas, cam, srcW, srcH, storyW, storyH,
-                     _sylPos, TAP.times, DATA, _padaBounds, t);
+                     _sylPos, timing, DATA, padaBounds, t, fallbackDisplayEnds);
 
       const bitmap = await createImageBitmap(workCanvas);
       const vf = new VideoFrame(bitmap, { timestamp: fi * frameDurUs, duration: frameDurUs });
