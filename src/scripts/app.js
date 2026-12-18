@@ -414,6 +414,16 @@ function applyPattern(sylWords, pattern) {
   }));
 }
 
+// Only values written by meter detection are refreshed on the next Run.
+// Restored values and edits to the field belong to the author.
+let lastAutomaticFooterMeter = null;
+
+function setFooterMeter(field, value, automatic = false) {
+  if (!field) return;
+  field.value = value;
+  lastAutomaticFooterMeter = automatic ? field.value : null;
+}
+
 function runPipeline() {
   const devRawInput = document.getElementById('dev-input').value.normalize('NFC').trim();
   // Check for Cyrillic characters
@@ -486,9 +496,11 @@ function runPipeline() {
   const _w2 = DATA.s2.map(s => s.type === 'guru' ? 'g' : 'l').join('');
   const _mr = identifyMeterLocal(_w1, _w2, DATA.s1.map(s=>s.syl), DATA.s2.map(s=>s.syl));
   showMsg(`Первая строка: ${DATA.s1.length} сл. · Вторая строка: ${DATA.s2.length} сл.${schemeInfo} · ${_mr.label}`, 'ok');
-  // Auto-fill meter in footer if field is empty
+  // Refresh an empty field or a value still owned by automatic detection.
   const meterField = document.getElementById('ft-meter');
-  if (meterField && !meterField.value.trim()) meterField.value = meterLabelForFooter(_mr.label);
+  if (meterField && (!meterField.value.trim() || meterField.value === lastAutomaticFooterMeter)) {
+    setFooterMeter(meterField, meterLabelForFooter(_mr.label) || '', true);
+  }
   // Пометить слоги випулы при построении диаграммы
   _lastVipulaLabel = _mr.label;
   detectAndMarkVipula(_mr.label);
@@ -2417,7 +2429,7 @@ function applySettingsToUI(s) {
   if (s.ftYear    !== undefined && document.getElementById('ft-year'))    document.getElementById('ft-year').value    = s.ftYear;
   if (s.ftUrl     !== undefined && document.getElementById('ft-url'))     document.getElementById('ft-url').value     = s.ftUrl;
   if (s.ftSource  !== undefined && document.getElementById('ft-source'))  document.getElementById('ft-source').value  = s.ftSource;
-  if (s.ftMeter   !== undefined && document.getElementById('ft-meter'))   document.getElementById('ft-meter').value   = s.ftMeter;
+  if (s.ftMeter !== undefined) setFooterMeter(document.getElementById('ft-meter'), s.ftMeter);
   if (s.msgPos) {
     const el = document.getElementById(
       s.msgPos === 'header' ? 'msg-pos-header' : s.msgPos === 'both' ? 'msg-pos-both' : 'msg-pos-sidebar'
@@ -2569,7 +2581,7 @@ function _applySession(state, {chosenOriginal = null, detached = null, originalP
       if (s.ftYear    !== undefined && document.getElementById('ft-year'))    document.getElementById('ft-year').value    = s.ftYear;
       if (s.ftUrl     !== undefined && document.getElementById('ft-url'))     document.getElementById('ft-url').value     = s.ftUrl;
       if (s.ftSource   !== undefined && document.getElementById('ft-source'))   document.getElementById('ft-source').value   = s.ftSource;
-      if (s.ftMeter    !== undefined && document.getElementById('ft-meter'))    document.getElementById('ft-meter').value    = s.ftMeter;
+      if (s.ftMeter !== undefined) setFooterMeter(document.getElementById('ft-meter'), s.ftMeter);
       if (s.cheatOpen  !== undefined && document.getElementById('opt-cheat-open')) { document.getElementById('opt-cheat-open').checked = s.cheatOpen; applyCheatOpenSetting(); }
 
       if (s.showDev !== undefined) {
@@ -6864,7 +6876,7 @@ function ftDetectMeter() {
     if (mr && mr.label) {
       const groupEntry = getGroupFromLabel(mr.label);
       const groupLabel = groupEntry ? groupEntry.name : null;
-      field.value = meterLabelForFooter(mr.label);
+      setFooterMeter(field, meterLabelForFooter(mr.label), true);
       const msgLabel = groupLabel && mr.label.includes('ajñātasamavṛtta')
         ? groupLabel + ': ' + mr.label
         : mr.label;
@@ -7433,6 +7445,9 @@ window.chooseSavedTimingSource = chooseSavedTimingSource;
 for (const id of ['dev-input','scheme-select','syl-mode-user','syl-mode-std']) {
   document.getElementById(id)?.addEventListener('input', () => { timingInput.revision++; timingInput.load++; });
 }
+document.getElementById('ft-meter')?.addEventListener('input', () => {
+  lastAutomaticFooterMeter = null;
+});
 window.runPipeline             = runPipeline;
 window._applySession           = _applySession; // student.html session loader + waitForApp gate
 window.rebuildAll              = rebuildAll;
