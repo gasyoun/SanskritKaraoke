@@ -3898,7 +3898,19 @@ function _mainHighlightStop() {
 }
 
 function _currentSylIndex(key, t) {
-  return _coreCurrentSylIndex(TAP.times[key] || [], t);
+  const times = TAP.times[key] || [];
+  const index = _coreCurrentSylIndex(times, t);
+  const firstPada = key === 's1' ? 0 : 2;
+  const leftEnd = _padaBounds?.[firstPada]?.[1];
+  const rightStart = _padaBounds?.[firstPada + 1]?.[0];
+  // An explicitly bounded pause clears the preceding syllable. Do not
+  // infer silence just because the interval between two onsets is long.
+  if (index >= 0 && Number.isFinite(leftEnd) && Number.isFinite(rightStart)
+      && leftEnd < rightStart && t > leftEnd
+      && (t < rightStart || times[index] <= leftEnd)) {
+    return -1;
+  }
+  return index;
 }
 
 // Track previously highlighted node to restore it efficiently
