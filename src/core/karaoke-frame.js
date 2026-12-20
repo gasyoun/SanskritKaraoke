@@ -153,11 +153,14 @@ export function drawStoryFrame(wdc, baseCanvas, cam, srcW, srcH, storyW, storyH,
 }
 
 // ── Captions export ────────────────────────────────────────────────────────────
-function fmtTs(t, sep = ',') {
+// Round the full timestamp before splitting it, so 1.9996 s becomes
+// 00:00:02.000, not an invalid four-digit millisecond field.
+function fmtTs(totalMs, sep) {
+  const t  = Math.floor(totalMs / 1000);
   const h  = Math.floor(t / 3600);
   const m  = Math.floor((t % 3600) / 60);
-  const s  = Math.floor(t % 60);
-  const ms = Math.round((t % 1) * 1000);
+  const s  = t % 60;
+  const ms = totalMs % 1000;
   return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}${sep}${String(ms).padStart(3,'0')}`;
 }
 
@@ -181,16 +184,31 @@ export function buildCues(syllables, timing) {
   return cues.map((c, i) => ({ ...c, index: i + 1 }));
 }
 
+function cueTiming(cue, sep) {
+  const start = Math.round(cue.start * 1000);
+  const end = Math.round(cue.end * 1000);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+      cue.start < 0 || cue.end <= cue.start) {
+    throw new RangeError(`Caption cue ${cue.index}: invalid interval (${cue.start}–${cue.end} s)`);
+  }
+  if (end <= start) {
+    // Report the collision instead of emitting a zero-length cue or
+    // silently moving a boundary.
+    throw new RangeError(`Caption cue ${cue.index}: start and end round to ${start} ms`);
+  }
+  return `${fmtTs(start, sep)} --> ${fmtTs(end, sep)}`;
+}
+
 /** Generate SRT string from cues. */
 export function toSrt(cues) {
   return cues.map(c =>
-    `${c.index}\n${fmtTs(c.start)} --> ${fmtTs(c.end)}\n${c.text}`
+    `${c.index}\n${cueTiming(c, ',')}\n${c.text}`
   ).join('\n\n');
 }
 
 /** Generate VTT string from cues. */
 export function toVtt(cues) {
   return 'WEBVTT\n\n' + cues.map(c =>
-    `${c.index}\n${fmtTs(c.start, '.')} --> ${fmtTs(c.end, '.')}\n${c.text}`
+    `${c.index}\n${cueTiming(c, '.')}\n${c.text}`
   ).join('\n\n');
 }
