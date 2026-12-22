@@ -135,7 +135,7 @@ The project includes a server-side **Teaching Pipeline** built on **LangGraph 1.
 
 ### Automated Quality Control (Evals)
 
-A **Golden Dataset** of 8 test cases (including edge cases like duplicate IDs and IAST script validation) is maintained in `evals/golden/`. The `evals/judge.py` harness scores the pipeline's output against expected criteria using an LLM judge with a provider-preference chain (Anthropic → OpenRouter → Gemini), ensuring no regressions in the automated content enrichment logic.
+A **Golden Dataset** of 8 test cases (including edge cases like duplicate IDs and IAST script validation) is maintained in `evals/golden/`. The `evals/judge.py` harness scores phases and reviewed assertions locally with or without API keys. Unknown checks fail. Two generation cases still require credentials and are reported as skipped without them. Run `python evals/test_judge_offline.py` for the offline regression test with simulated pipeline outputs.
 
 ---
 The browser app has no dependencies beyond the browser itself and `mp4-muxer` (bundled). `app.js` is an ES module that imports the shared `src/core/*` rendering modules; see [`CLAUDE.md`](https://github.com/gasyoun/SanskritKaraoke/blob/main/CLAUDE.md) for the internal function map.
