@@ -1,17 +1,12 @@
 import os
 import json
 import asyncio
-import atexit
-from concurrent.futures import ThreadPoolExecutor
 from dotenv import load_dotenv
 import sys
 sys.path.append(os.getcwd())
 from agents.teaching_pipeline.graph import pipeline
 
 load_dotenv()
-
-_executor = ThreadPoolExecutor(max_workers=2)
-atexit.register(lambda: _executor.shutdown(wait=False))
 
 
 def _normalize_state(state: dict) -> dict:
@@ -27,18 +22,27 @@ def _normalize_state(state: dict) -> dict:
     return normalized
 
 
+# Only these reviewed golden assertions can run. Unknown checks fail closed.
+_CHECKS = {
+    "state['verse']['translation']['ru'] is not None": lambda state: state['verse']['translation']['ru'] is not None,
+    "len(state['verse']['translation']['ru']) > 20": lambda state: len(state['verse']['translation']['ru']) > 20,
+    "'Meter must be identified' in ''.join(state['errors'])": lambda state: 'Meter must be identified' in ''.join(state['errors']),
+    "'must not contain spaces' in ''.join(state['errors'])": lambda state: 'must not contain spaces' in ''.join(state['errors']),
+    "len(state['verse'].get('tags', [])) >= 2": lambda state: len(state['verse'].get('tags', [])) >= 2,
+    "'Missing mandatory field: s2' in ''.join(state['errors'])": lambda state: 'Missing mandatory field: s2' in ''.join(state['errors']),
+    "'already exists' in ''.join(state['errors'])": lambda state: 'already exists' in ''.join(state['errors']),
+    "'Invalid characters' in ''.join(state['errors'])": lambda state: 'Invalid characters' in ''.join(state['errors']),
+    "'Data validation error' in ''.join(state['errors'])": lambda state: 'Data validation error' in ''.join(state['errors']),
+}
+
+
 def _run_check(check: str, state: dict) -> tuple[bool, str]:
-    """
-    Run a single check string against the state using a restricted eval.
-    Returns (passed: bool, error_message: str).
-    Security: __builtins__ is restricted to prevent arbitrary code execution.
-    Only 'state' is available in the eval scope.
-    """
+    if check not in _CHECKS:
+        return False, "Unsupported golden check"
     try:
-        result = eval(check, {"__builtins__": {}}, {"state": state})
-        return bool(result), ""
-    except Exception as e:
-        return False, str(e)
+        return bool(_CHECKS[check](state)), ""
+    except (KeyError, IndexError, TypeError, AttributeError) as exc:
+        return False, str(exc)
 
 
 async def run_eval():
@@ -49,8 +53,6 @@ async def run_eval():
     cases_path = os.path.join("evals", "golden", "cases.json")
     with open(cases_path, "r", encoding="utf-8") as f:
         cases = json.load(f)
-
-    from agents.teaching_pipeline.llm import call_llm
 
     has_any_key = bool(
         os.getenv("ANTHROPIC_API_KEY") or
@@ -73,53 +75,26 @@ async def run_eval():
             final_state = await pipeline.ainvoke(case['input'], config=config)
             normalized = _normalize_state(final_state)
 
-            eval_result = {"pass": False, "reason": "Unknown"}
+            phase_ok = normalized.get("current_phase") == case['expected']['phase']
+            failed_checks = []
 
-            if has_any_key:
-                judge_prompt = (
-                    f"You are an expert Sanskrit Philology Judge.\n"
-                    f"Evaluate the agent's output for this test case.\n\n"
-                    f"CASE DESCRIPTION: {case['description']}\n"
-                    f"EXPECTED PHASE: {case['expected']['phase']}\n"
-                    f"EXPECTED CHECKS: {case['expected']['checks']}\n\n"
-                    f"ACTUAL FINAL STATE:\n{json.dumps(normalized, indent=2, ensure_ascii=False)}\n\n"
-                    f"Is the output correct? "
-                    f"Respond with JSON: {{\"pass\": true/false, \"reason\": \"...\"}}"
-                )
+            for check in case['expected']['checks']:
+                passed, err = _run_check(check, normalized)
+                if not passed:
+                    failed_checks.append(f"{check}" + (f" (Error: {err})" if err else ""))
 
-                loop = asyncio.get_running_loop()
-                response_content = await loop.run_in_executor(
-                    _executor,
-                    lambda: call_llm(judge_prompt, provider_preference=["anthropic", "openrouter", "gemini"])
-                )
-
-                import re
-                match = re.search(r'\{.*\}', response_content, re.DOTALL)
-                eval_result = json.loads(match.group()) if match else \
-                    {"pass": False, "reason": "Judge returned no JSON"}
-
+            if phase_ok and not failed_checks:
+                eval_result = {"pass": True, "reason": "Deterministic checks passed"}
             else:
-                # Deterministic fallback: phase check + restricted-eval checks
-                phase_ok = normalized.get("current_phase") == case['expected']['phase']
-                failed_checks = []
-
-                for check in case['expected']['checks']:
-                    passed, err = _run_check(check, normalized)
-                    if not passed:
-                        failed_checks.append(f"{check}" + (f" (Error: {err})" if err else ""))
-
-                if phase_ok and not failed_checks:
-                    eval_result = {"pass": True, "reason": "Deterministic checks passed"}
-                else:
-                    reasons = []
-                    if not phase_ok:
-                        reasons.append(
-                            f"Expected phase '{case['expected']['phase']}', "
-                            f"got '{normalized.get('current_phase')}'"
-                        )
-                    if failed_checks:
-                        reasons.append(f"Failed checks: {failed_checks}")
-                    eval_result = {"pass": False, "reason": "; ".join(reasons)}
+                reasons = []
+                if not phase_ok:
+                    reasons.append(
+                        f"Expected phase '{case['expected']['phase']}', "
+                        f"got '{normalized.get('current_phase')}'"
+                    )
+                if failed_checks:
+                    reasons.append(f"Failed checks: {failed_checks}")
+                eval_result = {"pass": False, "reason": "; ".join(reasons)}
 
             results.append({
                 "id": case['id'],
@@ -150,5 +125,8 @@ async def run_eval():
         json.dump(results, f, indent=2, ensure_ascii=False)
 
 
+    return int(any(r["pass"] is False for r in results))
+
+
 if __name__ == "__main__":
-    asyncio.run(run_eval())
+    sys.exit(asyncio.run(run_eval()))
