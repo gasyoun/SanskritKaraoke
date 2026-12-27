@@ -1,6 +1,6 @@
 # Groups data model for group-scoped leaderboard boards (H8416)
 
-_Created: 27-11-2026 · Last updated: 27-11-2026_
+_Created: 27-11-2026 · Last updated: 27-12-2026_
 
 _Dr. Mārcis Gasūns_
 
@@ -61,3 +61,9 @@ Teacher-managed by design (MG is the sole allowlisted teacher in `isTeacher()`):
 ## Follow-up
 
 Group-scoped board UI (teacher group management + leaderboard.html group tab) is the minted follow-up unit — the data model above is its complete input contract.
+
+### Shipped follow-up (H9400, 27-12-2026)
+
+[leaderboard.html](https://github.com/gasyoun/SanskritKaraoke/blob/main/leaderboard.html) now carries the optional «👥 Только моя группа» toggle, **OFF by default** (global top-20 boards exactly as PR [#232](https://github.com/gasyoun/SanskritKaraoke/pull/232), pinned by a legacy-reference test). When ON and the signed-in student belongs to ≥1 group, the boards render only rows whose uid is in the union of their own groups' `members` lists, filtered by `filterLeaderboardByMembers()` through pure helpers in [src/scripts/groups_board.js](https://github.com/gasyoun/SanskritKaraoke/blob/main/src/scripts/groups_board.js). Non-members and signed-out visitors see the toggle disabled with a hint.
+
+Own-group reads stay client-side: an own-group query (`where('members','array-contains',uid)`) is attempted first; because `isGroupMember()` gates per-document reads, the page also falls back to direct `getDoc(doc(db, 'groups', groupId))` for group ids passed as `?group=<id>[,<id>]`. Every returned doc is re-checked against `isGroupMember(uid, doc)` before it can contribute rows. No rules change, no new collection, no write path, no deploy. Tests: [tests/test_groups_board_ui.py](https://github.com/gasyoun/SanskritKaraoke/blob/main/tests/test_groups_board_ui.py). The teacher group-management UI remains a separate follow-up.
