@@ -64,7 +64,7 @@ console.log('ALL_GROUPS_JS_TESTS_PASSED');
 
 
 def test_groups_js():
-    code = NODE_PROBE.replace("file:///SRC_GROUPS_JS", "file://" + str(GROUPS_JS))
+    code = NODE_PROBE.replace("file:///SRC_GROUPS_JS", GROUPS_JS.as_uri())
     result = subprocess.run(
         ["node", "--input-type=module", "-e", code],
         capture_output=True, text=True, timeout=30,

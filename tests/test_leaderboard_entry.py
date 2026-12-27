@@ -54,7 +54,7 @@ console.log('ALL_LEADERBOARD_JS_TESTS_PASSED');
 
 def test_leaderboard_js():
     src = str(LEADERBOARD_JS)
-    code = NODE_PROBE.replace("file:///SRC_LEADERBOARD_JS", "file://" + src)
+    code = NODE_PROBE.replace("file:///SRC_LEADERBOARD_JS", LEADERBOARD_JS.as_uri())
     result = subprocess.run(
         ["node", "--input-type=module", "-e", code],
         capture_output=True, text=True, timeout=30,
