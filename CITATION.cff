@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+type: software
+title: "Sanskrit Karaoke: wave-notation visualiser and karaoke exporter for Sanskrit verse"
+message: "If you use this software, please cite it using these metadata."
+authors:
+  - family-names: "Gasūns"
+    given-names: "Mārcis"
+    orcid: "https://orcid.org/0000-0003-4513-884X"
+license: Apache-2.0
+repository-code: https://github.com/gasyoun/SanskritKaraoke
+keywords:
+  - sanskrit
+  - prosody
+  - metre
+  - karaoke
