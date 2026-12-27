@@ -23,6 +23,11 @@
   .name { flex:1 1 auto; overflow-wrap:anywhere; color:var(--ink); }
   .score { flex:0 0 auto; font-weight:bold; color:var(--ink); white-space:nowrap; }
   .empty-msg, .gate-msg { color: var(--ink2); padding: 30px 0; text-align: center; }
+  .group-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 18px; }
+  .group-toggle { display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--ink); font-weight:bold; }
+  .group-toggle input:disabled { cursor:not-allowed; }
+  .group-toggle input:disabled + span { color:var(--ink2); }
+  .group-hint { font-size:.78rem; color:var(--ink2); }
   .gate-msg strong { color: var(--ink); }
   .footnote { margin-top:18px; font-size:.72rem; color:var(--ink2); font-family:'JetBrains Mono',monospace; }
   @media (max-width: 720px) {
@@ -43,6 +48,14 @@
     </div>
   </div>
 
+  <div id="group-bar" class="group-bar" style="display:none">
+    <label class="group-toggle">
+      <input type="checkbox" id="group-toggle" disabled>
+      <span>👥 Только моя группа</span>
+    </label>
+    <span id="group-hint" class="group-hint"></span>
+  </div>
+
   <div id="board-state" class="empty-msg">Загрузка…</div>
 
   <div id="boards" class="boards" style="display:none">
@@ -61,11 +74,25 @@
 
 <script type="module">
   import './src/scripts/cloud_sync.js';
+  import {
+    GROUP_TOGGLE_DEFAULT,
+    collectOwnGroups,
+    groupToggleState,
+    resolveBoards,
+  } from './src/scripts/groups_board.js';
 
   const stateEl = document.getElementById('board-state');
   const boardsEl = document.getElementById('boards');
+  const groupBarEl = document.getElementById('group-bar');
+  const groupToggleEl = document.getElementById('group-toggle');
+  const groupHintEl = document.getElementById('group-hint');
   let rows = [];
-  let masteredRows = [];
+  let ownGroups = [];
+  let groupOnly = GROUP_TOGGLE_DEFAULT;
+  let currentUid = null;
+  let fs = null;
+  let db = null;
+  let groupsRequest = 0;
 
   function renderBoard(listEl, boardRows, scoreKey, scoreLabel) {
     listEl.innerHTML = '';
@@ -88,13 +115,108 @@
 
   function renderBoards() {
     if (!rows.length) return;
-    renderBoard(document.getElementById('board-streak'), rows, 'streak_days', 'дн.');
-    renderBoard(document.getElementById('board-mastered'), masteredRows, 'mastered_count', 'шлок');
+    const view = resolveBoards(rows, { groupOnly, uid: currentUid, groups: ownGroups });
+    if (view.active && !view.streakRows.length && !view.masteredRows.length) {
+      stateEl.style.display = '';
+      stateEl.textContent = 'В вашей группе пока нет результатов в таблице.';
+      boardsEl.style.display = 'none';
+      return;
+    }
+    stateEl.style.display = 'none';
+    boardsEl.style.display = '';
+    renderBoard(document.getElementById('board-streak'), view.streakRows, 'streak_days', 'дн.');
+    renderBoard(document.getElementById('board-mastered'), view.masteredRows, 'mastered_count', 'шлок');
   }
 
+  function updateGroupToggle() {
+    groupBarEl.style.display = '';
+    const toggle = groupToggleState(currentUid, ownGroups);
+    if (!toggle.enabled) groupOnly = GROUP_TOGGLE_DEFAULT;
+    groupToggleEl.disabled = !toggle.enabled;
+    groupToggleEl.checked = toggle.enabled ? groupOnly : false;
+    if (!currentUid) {
+      groupHintEl.textContent = 'Войдите, чтобы включить фильтр по своей группе.';
+    } else if (!toggle.enabled) {
+      groupHintEl.textContent = 'Вы пока не состоите в группе — показана общая таблица.';
+    } else if (groupOnly) {
+      const names = ownGroups.map((g) => g.name || g.id).filter(Boolean).join(', ');
+      groupHintEl.textContent = names ? `Только ваша группа: ${names}` : 'Только ваша группа.';
+    } else {
+      groupHintEl.textContent = 'Включите, чтобы видеть только участников своей группы.';
+    }
+  }
+
+  function groupIdHints() {
+    const params = new URLSearchParams(window.location.search);
+    const raw = [...params.getAll('group'), ...params.getAll('groups')];
+    const ids = [];
+    for (const value of raw) {
+      for (const part of String(value).split(',')) {
+        const id = part.trim();
+        if (id && !ids.includes(id)) ids.push(id);
+      }
+    }
+    return ids;
+  }
+
+  async function fetchOwnGroups(uid) {
+    if (!uid || !fs || !db) return [];
+    const docs = [];
+    const seen = new Set();
+    const add = (doc) => {
+      if (doc && !seen.has(doc.id)) { seen.add(doc.id); docs.push(doc); }
+    };
+    // Own-group list query: rules let a student read only own-group docs. If
+    // the backend refuses the list evaluation, fall back to direct per-document
+    // reads below — the shape H8416's rules explicitly allow.
+    try {
+      const q = fs.query(
+        fs.collection(db, 'groups'),
+        fs.where('members', 'array-contains', uid)
+      );
+      const snap = await fs.getDocs(q);
+      snap.docs.forEach((d) => add({ id: d.id, ...d.data() }));
+    } catch (e) {
+      console.debug('Group list query not allowed, using direct reads:', e && e.message);
+    }
+    // Direct getDoc() for group ids supplied to the page as ?group=<id>[,<id>].
+    for (const groupId of groupIdHints()) {
+      if (seen.has(groupId)) continue;
+      try {
+        const snap = await fs.getDoc(fs.doc(db, 'groups', groupId));
+        if (snap.exists()) add({ id: snap.id, ...snap.data() });
+      } catch (e) {
+        console.debug('Group read skipped:', groupId, e && e.message);
+      }
+    }
+    return collectOwnGroups(uid, docs);
+  }
+
+  async function loadOwnGroups() {
+    const token = ++groupsRequest;
+    const uid = currentUid;
+    const loaded = uid ? await fetchOwnGroups(uid).catch(() => []) : [];
+    if (token !== groupsRequest) return;
+    ownGroups = loaded;
+    updateGroupToggle();
+    renderBoards();
+  }
+
+  groupToggleEl.addEventListener('change', () => {
+    groupOnly = Boolean(groupToggleEl.checked) && ownGroups.length > 0;
+    updateGroupToggle();
+    renderBoards();
+  });
+
   // cloud_sync resolves auth asynchronously; re-render once the current user
-  // is known so the signed-in student's row gets its highlight.
-  window.onAuthUpdate = () => renderBoards();
+  // is known so the signed-in student's row gets its highlight, the group
+  // toggle unlocks for members, and own-group docs are read.
+  window.onAuthUpdate = (user) => {
+    currentUid = (user && user.uid) || (window.currentUser && window.currentUser.uid) || null;
+    updateGroupToggle();
+    renderBoards();
+    loadOwnGroups();
+  };
 
   try {
     const [appMod, firestoreMod] = await Promise.all([
@@ -102,18 +224,20 @@
       import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js')
     ]);
     const app = appMod.initializeApp(window.FIREBASE_CONFIG);
-    const db = firestoreMod.getFirestore(app);
-    const snap = await firestoreMod.getDocs(firestoreMod.collection(db, 'leaderboard'));
+    fs = firestoreMod;
+    db = fs.getFirestore(app);
+    const snap = await fs.getDocs(fs.collection(db, 'leaderboard'));
     rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => (Number(b.streak_days) || 0) - (Number(a.streak_days) || 0));
-    masteredRows = [...rows].sort((a, b) => (Number(b.mastered_count) || 0) - (Number(a.mastered_count) || 0));
+    if (window.currentUser && window.currentUser.uid) currentUid = window.currentUser.uid;
 
     if (!rows.length) {
       stateEl.textContent = 'Пока пусто — войдите в прогресс и сохраните результаты, чтобы попасть в таблицу.';
     } else {
       stateEl.style.display = 'none';
       boardsEl.style.display = '';
+      updateGroupToggle();
       renderBoards();
+      if (currentUid) loadOwnGroups();
     }
   } catch (e) {
     console.error('Leaderboard load failed:', e);

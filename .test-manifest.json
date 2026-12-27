@@ -14,6 +14,7 @@
     "tests/test_grade_server_concurrency.py": "unreviewed",
     "tests/test_grade_server_e2e.py": "unreviewed",
     "tests/test_grade_take.py": "unreviewed",
+    "tests/test_groups_board_ui.py": "unreviewed",
     "tests/test_groups_data_model.py": "unreviewed",
     "tests/test_lead_end.py": "unreviewed",
     "tests/test_leaderboard_entry.py": "unreviewed",
